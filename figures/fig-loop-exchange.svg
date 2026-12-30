@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif" role="img" aria-label="Interactive chart of the effective parameter multiplier of a looped block against loop count, for four values of the recurrence-equivalence exponent phi: 1.0, 0.65, 0.46 as measured, and 0.38 under truncated backpropagation. Click a value of phi and drag across the chart to read off, for each loop count, how many fresh blocks a recurrence is worth and how many times the FLOPs it costs.">
-<style>.ov{cursor:grab}.ov:active{cursor:grabbing}.btn{cursor:pointer}.btn rect{transition:fill .12s,stroke .12s}.nop{pointer-events:none}</style>
+<style>.ov{cursor:grab}.ov:active{cursor:grabbing}.btn{cursor:pointer}.btn rect{transition:fill .12s,stroke .12s}.nop{pointer-events:none}text{user-select:none;-webkit-user-select:none}</style>
 <rect width="760" height="470" fill="#ffffff"/>
-<text x="24" y="28" font-size="13" fill="#1b1b1a" font-weight="700">What is one recurrence worth?</text>
+<text x="24" y="28" font-size="13" fill="#1b1b1a" font-weight="700">What are r loops of a block worth?</text>
 <text x="24" y="46" font-size="11" fill="#6b6b66">Effective parameter multiplier on the looped block. Pick &#966;, then drag across the chart.</text>
 <line x1="92" y1="330.0" x2="596" y2="330.0" stroke="#ececec" stroke-width="1"/>
 <text x="82" y="334.0" font-size="11.5" fill="#6b6b66" text-anchor="end">1&#215;</text>
@@ -40,10 +40,10 @@
 <line id="cur" x1="92.0" y1="68" x2="92.0" y2="330" stroke="#b5482e" stroke-width="1" stroke-dasharray="3 3"/>
 <circle id="mk" cx="92.0" cy="330.0" r="5" fill="#b5482e" class="nop"/>
 <text id="mt" x="0" y="0" font-size="12" fill="#1b1b1a" font-weight="700" stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round"></text>
-<g id="b0" class="btn"><rect x="664" y="96" width="88" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/><text x="708" y="110" font-size="12" fill="#6b6b66" text-anchor="middle" font-weight="700">&#966; = 1.0</text><text x="708" y="123" font-size="9" fill="#6b6b66" text-anchor="middle">a fresh block each time</text></g>
-<g id="b1" class="btn"><rect x="664" y="140" width="88" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/><text x="708" y="154" font-size="12" fill="#2f6db5" text-anchor="middle" font-weight="700">&#966; = 0.65</text><text x="708" y="167" font-size="9" fill="#6b6b66" text-anchor="middle">with hyperconnections</text></g>
-<g id="b2" class="btn"><rect x="664" y="184" width="88" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/><text x="708" y="198" font-size="12" fill="#b5482e" text-anchor="middle" font-weight="700">&#966; = 0.46</text><text x="708" y="211" font-size="9" fill="#6b6b66" text-anchor="middle">as measured</text></g>
-<g id="b3" class="btn"><rect x="664" y="228" width="88" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/><text x="708" y="242" font-size="12" fill="#178a5c" text-anchor="middle" font-weight="700">&#966; = 0.38</text><text x="708" y="255" font-size="9" fill="#6b6b66" text-anchor="middle">truncated backprop</text></g>
+<g id="b0" class="btn"><rect x="646" y="96" width="106" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/><text x="699" y="110" font-size="12" fill="#6b6b66" text-anchor="middle" font-weight="700">&#966; = 1.0</text><text x="699" y="123" font-size="9" fill="#6b6b66" text-anchor="middle">a fresh block each time</text></g>
+<g id="b1" class="btn"><rect x="646" y="140" width="106" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/><text x="699" y="154" font-size="12" fill="#2f6db5" text-anchor="middle" font-weight="700">&#966; = 0.65</text><text x="699" y="167" font-size="9" fill="#6b6b66" text-anchor="middle">with hyperconnections</text></g>
+<g id="b2" class="btn"><rect x="646" y="184" width="106" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/><text x="699" y="198" font-size="12" fill="#b5482e" text-anchor="middle" font-weight="700">&#966; = 0.46</text><text x="699" y="211" font-size="9" fill="#6b6b66" text-anchor="middle">as measured</text></g>
+<g id="b3" class="btn"><rect x="646" y="228" width="106" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/><text x="699" y="242" font-size="12" fill="#178a5c" text-anchor="middle" font-weight="700">&#966; = 0.38</text><text x="699" y="255" font-size="9" fill="#6b6b66" text-anchor="middle">truncated backprop</text></g>
 <text id="ro" x="380" y="392" font-size="13" fill="#1b1b1a" text-anchor="middle" font-weight="600"></text>
 <line x1="20" y1="418" x2="740" y2="418" stroke="#ececec" stroke-width="1"/>
 <text x="24" y="438" font-size="10.5" fill="#6b6b66">&#966; = 0.46 is the fitted exponent of Schwethelm et al. (2026); 0.38 and 0.65 are their ablations.</text>
@@ -64,8 +64,8 @@ ro.textContent='r = '+R+', \u03c6 = '+phi+' \u2192 worth '+v.toFixed(1)+'\u00d7 
 function upd(r){R=Math.max(1,Math.min(8,Math.round(r)));paint();}
 for(var i=0;i<4;i++)(function(i){document.getElementById('b'+i).addEventListener('click',function(){sel=i;paint();});})(i);
 var drag=false;var ov=document.getElementById('ov');
-ov.addEventListener('pointerdown',function(e){drag=true;ov.setPointerCapture(e.pointerId);upd((toX(e)-X0)/PPT);});
-ov.addEventListener('pointermove',function(e){if(drag||e.pointerType==='mouse')upd((toX(e)-X0)/PPT);});
+ov.addEventListener('pointerdown',function(e){drag=true;ov.setPointerCapture(e.pointerId);upd(1+(toX(e)-X0)/PPT);});
+ov.addEventListener('pointermove',function(e){if(drag||e.pointerType==='mouse')upd(1+(toX(e)-X0)/PPT);});
 addEventListener('pointerup',function(){drag=false;});
 paint();})();
 ]]></script>

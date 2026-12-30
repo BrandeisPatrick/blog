@@ -3,7 +3,7 @@
 <text x="24" y="30" font-size="13" fill="#1b1b1a" font-weight="700">How much of the gap does looping recover?</text>
 <text x="24" y="49" font-size="11" fill="#6b6b66">Saunshi et al. 2025, 1B models on the Pile: a 12-layer block looped twice, against the 12-layer</text>
 <text x="24" y="64" font-size="11" fill="#6b6b66">model it shares parameters with and the 24-layer model it matches in FLOPs.</text>
-<line x1="400.0" y1="86" x2="400.0" y2="304" stroke="#6b6b66" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="400.0" y1="86" x2="400.0" y2="298" stroke="#6b6b66" stroke-width="1" stroke-dasharray="3 3"/>
 <text x="400.0" y="78" font-size="10.5" fill="#6b6b66" text-anchor="middle">matches the 2&#215;-parameter baseline</text>
 <rect x="250" y="92" width="51.0" height="26" rx="3" fill="#f6f6f4" stroke="#c9c9c4"/>
 <text x="238" y="110" font-size="12.5" fill="#1b1b1a" text-anchor="end">Perplexity</text>
@@ -21,5 +21,5 @@
 <text x="238" y="286" font-size="12.5" fill="#1b1b1a" text-anchor="end">Math word problems</text>
 <text x="681.0" y="286" font-size="12" fill="#b5482e" font-weight="600">282%</text>
 <line x1="250" y1="86" x2="250" y2="304" stroke="#ececec" stroke-width="1"/>
-<text x="24" y="308" font-size="11" fill="#6b6b66">Above 100%: the looped model beats a baseline with twice its parameters.</text>
+<text x="24" y="320" font-size="11" fill="#6b6b66">Above 100%: the looped model beats a baseline with twice its parameters.</text>
 </svg>
