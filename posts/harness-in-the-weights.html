@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The harness in the weights — Pat</title>
-  <meta name="description" content="On Ralph loops, stop hooks, hidden templates, and what 18 runs of Kimi K3 vs K2.6 say about whether reasoning chains are being trained for the loop. Five figures." />
+  <meta name="description" content="On Ralph loops, stop hooks, chat templates, and what 18 runs of Kimi K3 vs K2.6 can and cannot say about training for the loop. Five figures." />
   <link rel="stylesheet" href="../style.css?v=12" />
   <style>
     :root {
@@ -37,74 +37,148 @@
 
     <article class="article">
       <h1>The harness in the weights</h1>
-      <p class="meta"><time datetime="2026-07-17">July 17, 2026</time> · ~6 min read · <span class="status">Draft — n&thinsp;=&thinsp;1 per cell, expanding samples</span></p>
+      <p class="meta"><time datetime="2026-07-17">July 17, 2026</time> · ~7 min read · <span class="status">Draft — n&thinsp;=&thinsp;1 per cell, expanding samples</span></p>
 
-      <p class="dek">On Ralph loops, stop hooks, hidden templates, and what 18 runs of Kimi K3 vs K2.6
-        say about whether reasoning chains are being trained for the loop.</p>
+      <p class="dek">On Ralph loops, stop hooks, chat templates, and what 18 runs of Kimi K3 vs K2.6
+        can and can't say about training for the loop.</p>
 
       <details class="toc" open>
         <summary>Table of Contents</summary>
         <nav class="inner">
           <ol>
             <li><a href="#s1">The Rig: Same Prompt, Three Harnesses, Two Generations</a></li>
-            <li><a href="#s2">Exhibit A: A Hidden Wrapper That Never Moves</a></li>
-            <li><a href="#s3">Exhibit B: It Planned for a Workspace That Wasn't There</a></li>
-            <li><a href="#s4">Exhibit C: Front-Load-Then-Collapse Is a Trait, Not a Mood</a></li>
-            <li><a href="#s5">Exhibit D: Both Know the Folklore; Only One Scrubs It</a></li>
-            <li><a href="#s6">The Audit: Three of My Own Findings, Busted</a></li>
-            <li><a href="#s7">Verdict: The Harness Lives in the Priors</a></li>
+            <li><a href="#s2">Exhibit A: It Planned for a Workspace That Wasn't There</a></li>
+            <li><a href="#s3">Exhibit B: K3 Thinks First, Then Coasts</a></li>
+            <li><a href="#s4">Exhibit C: The Hidden Wrapper Was a Chat Template</a></li>
+            <li><a href="#s5">The Audit: Three of My Own Findings, Busted</a></li>
+            <li><a href="#s6">Verdict: If It's There, It's in the Priors</a></li>
           </ol>
         </nav>
       </details>
 
-      <p>On the first turn of a looped writing task, Moonshot's newest model thought for 5,666 tokens
-        and then emitted 41: a one-line promise to write the document "to a file" and verify it
-        "programmatically." There was no file system. There were no tools. The checker scored zero
-        words. Its predecessor, handed the identical setup three times, never imagined either.</p>
+      <p>On the first turn of a looped writing task, Moonshot's then-newest model thought for 5,666
+        tokens and then emitted 41: a one-line promise to write the document "to a file" and verify it
+        "programmatically." The prompt had told it that its files would persist. There was no file
+        system. There were no tools. The checker scored zero words. It did this in one of its three
+        loop runs. Its predecessor, on the same three tasks, never did.</p>
 
-      <p>That failure is the most informative datapoint in a small experiment on a simple question:
+      <p>That failure is the most interesting datapoint in a small experiment on a simple question:
         <strong>when a new model generation ships, can you see the loop harness in its reasoning
-        chain?</strong> Loop-style agent engineering — Geoffrey Huntley's
-        <a href="https://ghuntley.com/ralph/">Ralph technique</a> ("Ralph is a bash loop"), stop
+        chain?</strong> By harness I mean the script that feeds a model its prompt and decides when it
+        is done. Loop-style agent engineering — Geoffrey Huntley's
+        <a href="https://ghuntley.com/ralph/">Ralph technique</a> ("Ralph is a Bash loop"), stop
         hooks, goal conditions, completion promises — is increasingly how frontier models get used,
-        and labs have every incentive to train for it. So I put two generations of the same family —
-        Moonshot's <a href="https://platform.moonshot.ai/">Kimi K3 and Kimi K2.6</a>, the newer one at
-        its maximum reasoning effort — through identical tasks in three harnesses, and read every
-        chain.</p>
+        and labs have every incentive to train for it. So I put two generations of the same family,
+        Moonshot's <a href="https://platform.moonshot.ai/">Kimi K3 and Kimi K2.6</a>, through identical
+        tasks in three harnesses and read every chain.</p>
 
-      <p>The whole game is knowing where to look. A harness-tuned model should differ from its
-        predecessor in three observable places: <strong>what it assumes about its environment</strong>
-        (Exhibit B), <strong>how it budgets thought across iterations</strong> (Exhibit C), and
-        <strong>what it ships wrapped in</strong> (Exhibit A) — plus one provenance check: what it
-        knows about the genre itself (Exhibit D). Four exhibits, then the audit that killed three of
-        my own findings, then the verdict.</p>
+      <p>A harness-tuned model should differ from its predecessor in three observable places:
+        <strong>what it assumes about its environment</strong> (Exhibit A), <strong>how it budgets
+        thought across iterations</strong> (Exhibit B), and <strong>what it ships wrapped in</strong>
+        (Exhibit C). Then comes the audit that killed three of my own findings, then the verdict. There
+        is one run per cell, so everything below is a direction to look in, not a result.</p>
 
       <div class="statrow">
-        <div class="stat"><b>~86 vs ~8</b> hidden wrapper tokens on every request (K3 vs K2.6)</div>
-        <div class="stat"><b>2.09×</b> the older model's reasoning bill for the identical 3/3 result</div>
-        <div class="stat"><b>1 vs 0</b> imagined file workspaces in loop mode (K3 vs K2.6)</div>
+        <div class="stat"><b>1 of 3 vs 0 of 3</b> loop runs that imagined a file workspace (K3 vs K2.6)</div>
+        <div class="stat"><b>2.09×</b> the older model's one-shot reasoning bill for the same 3/3 result</div>
+        <div class="stat"><b>~86 vs ~8</b> chat-template tokens on every request (K3 vs K2.6)</div>
       </div>
 
       <h2 id="s1">The Rig: Same Prompt, Three Harnesses, Two Generations</h2>
 
-      <p>The mechanics, compressed: in a Ralph loop you send <em>one prompt, once</em>; a stop hook
-        intercepts the exit and — unless the output carries a literal
-        <code>&lt;promise&gt;COMPLETE&lt;/promise&gt;</code> — feeds the same prompt back, under the
-        rule that the model may never emit the promise just to escape. Claude Code's
-        <code>/goal</code> hardens the string match into a checker-verified condition. My loop
-        condition combines both (checker feedback + same-prompt re-feed + promise gate), simulated
-        in-context by a driver, and sits beside two controls: plain one-shot, and bare-"Continue."
-        generation. (Longer walk-through of agent loops
+      <p>The mechanics, compressed. Huntley's original is an outer bash loop that restarts the agent
+        with a fresh context. Anthropic's
+        <a href="https://github.com/anthropics/claude-plugins-official/tree/main/plugins/ralph-loop">Ralph
+        Loop plugin</a> does it inside one session: you send <em>one prompt, once</em>; a stop hook
+        intercepts the exit and, unless the output carries a literal
+        <code>&lt;promise&gt;COMPLETE&lt;/promise&gt;</code>, feeds the same prompt back, under the rule
+        that the model may never emit the promise just to escape. Claude Code's <code>/goal</code>
+        replaces the string match with a second model that judges, from the transcript, whether the
+        condition holds.</p>
+
+      <p>My loop condition combines both: checker feedback, the same prompt re-fed, and a promise gate,
+        simulated in-context by a driver. It sits beside two controls, plain one-shot and
+        bare-"Continue." generation. (There is a longer walk-through of agent loops
         <a href="inside-the-agent-loop.html">in an earlier post</a>.)</p>
 
+      <p>There are three tasks. <em>Enumerate</em>: find the five three-digit multiples of 7 whose digits
+        sum to 20. <em>Build</em>: write a queue class that passes eight hidden checks. <em>Longdoc</em>:
+        write a twelve-section document of at least 2,400 words. The longdoc topic is agent loops
+        themselves, which matters later.</p>
+
       <figure>
-        <img src="../figures/fig-loop-modes.svg?v=3" alt="Experimental setup. Top: the three harness conditions — one-shot (prompt, model turn, answer), generation (turns chained by a bare 'Continue.'), and the Ralph/goal loop, where a stop hook runs a checker that either blocks the stop and re-feeds the same prompt with feedback, or allows exit once the checker passes and the model emits the completion promise. Bottom: 2 models × 3 tasks × 3 conditions = 18 runs; kimi-k3 at reasoning effort max, kimi-k2.6 at high; tasks: enumerate (exact set of five numbers), build (code executed against eight hidden checks), longdoc (twelve sections, ≥2,400 words, merged across turns)." />
-        <figcaption><b>Figure 1.</b> Experimental setup. Three harness conditions around identical
-          task text (top), and the 2&thinsp;×&thinsp;3&thinsp;×&thinsp;3 design (bottom): 18 runs,
-          every task machine-checked — completion is never graded by self-report.</figcaption>
+        <img src="../figures/fig-loop-modes.svg?v=4" alt="Experimental setup. Top: the three harness conditions — one-shot (prompt, model turn, answer), generation (turns chained by a bare 'Continue.'), and the Ralph/goal loop, where a stop hook runs a checker that either blocks the stop and re-feeds the same prompt with feedback, or allows exit once the checker passes and the model emits the completion promise. Bottom: 2 models × 3 tasks × 3 conditions = 18 runs; kimi-k3 at reasoning effort max, kimi-k2.6 at high; tasks: enumerate (exact set of five numbers), build (code executed against eight hidden checks), longdoc (twelve sections on agent loops, ≥2,400 words)." />
+        <figcaption><b>Figure 1 — Three harnesses around the same task.</b> The conditions (top) and the
+          2&thinsp;×&thinsp;3&thinsp;×&thinsp;3 design (bottom): 18 runs, every one machine-checked, so
+          completion is never graded by self-report.</figcaption>
       </figure>
 
-      <h2 id="s2">Exhibit A: A Hidden Wrapper That Never Moves</h2>
+      <p>Both models passed almost everything: 17 of 18 runs, most of them on turn one. So the pass rate
+        says nothing here. What differs is how the two got there.</p>
+
+      <h2 id="s2">Exhibit A: It Planned for a Workspace That Wasn't There</h2>
+
+      <p>The failure from the cold open, quantified. The loop prompt says "your files/prior output
+        persist." K3's chain builds a world out of that sentence — a bash file write, a Python
+        verifier, <em>"The harness says files persist"</em> — and spends turn 1 waiting for a tool
+        round-trip that cannot come. Turn 2 is the redeeming half: the chain reads the checker feedback,
+        debugs <em>the harness</em> rather than the task ("the checker is looking at my response output
+        rather than a file"), writes the full document inline, and passes. K2.6 read the same sentence in
+        its three loop runs and always put its work in the message text.</p>
+
+      <figure>
+        <object type="image/svg+xml" data="../figures/fig-workspace-hallucination.svg?v=5" role="img" aria-label="Token allocation within turn 1 of the longdoc task, loop condition. Kimi K3: 5,666 reasoning tokens against 41 tokens of visible output — 0.7 percent of the turn; the checker scored 0 words. Kimi K2.6: 5,236 reasoning tokens against 2,806 output tokens — 34.9 percent of the turn." style="width:100%;height:auto;aspect-ratio:760/340;display:block;">Figure 2: token allocation within turn 1, longdoc loop (SVG).</object>
+        <figcaption><b>Figure 2 — Similar thinking, opposite output.</b> Where turn 1's tokens went on the
+          longdoc loop. K3 released 0.7% of its turn as visible output, because it planned a file write
+          for a workspace that does not exist. K2.6 released 34.9%, a full draft.</figcaption>
+      </figure>
+
+      <div class="kbox"><b>What this can and can't show:</b> K3 took the prompt's claim that files persist
+        literally and assumed it had the tools to write them. That is what I would expect from a model
+        trained in loops that <em>did</em> have a file system. But the prompt invited it, and it happened
+        in one run of three. That is not enough to tell training from the prompt, or either from
+        chance.</div>
+
+      <h2 id="s3">Exhibit B: K3 Thinks First, Then Coasts</h2>
+
+      <p>On the longdoc loop the two models start from nearly the same place and diverge. After one round
+        of checker feedback, K3 cuts its reasoning 5.5× and passes. K2.6 spends half again more, on the
+        very turn after its false promise was rejected.</p>
+
+      <figure>
+        <object type="image/svg+xml" data="../figures/fig-loop-trajectories.svg?v=6" role="img" aria-label="Reasoning tokens per turn on the longdoc task in the loop condition. K3 falls from 5,666 on turn 1 to 1,025 on turn 2, when it passes; K2.6 rises from 5,236 to 7,815. A dagger marks K2.6's turn 1, whose response contained a false completion promise." style="width:100%;height:auto;aspect-ratio:760/360;display:block;">Figure 3: reasoning per turn, loop condition (SVG).</object>
+        <figcaption><b>Figure 3 — After feedback, one model drops and the other climbs.</b> Reasoning
+          tokens per turn, on the same run as Figure 2: K3 5,666&thinsp;→&thinsp;1,025, K2.6
+          5,236&thinsp;→&thinsp;7,815. †&thinsp;K2.6's turn-1 response contained a false completion
+          promise, rejected by the checker.</figcaption>
+      </figure>
+
+      <p>Without feedback the contrast shrinks. In the generation condition there is nothing between
+        turns but the word "Continue.", and both models spend less by turn 3: K3 falls to 23% of its
+        turn-1 total, K2.6 to 34%. K3's enumerate run collapses. K2.6 loses under half on two of its
+        three tasks and 87% on the other.</p>
+
+      <figure>
+        <object type="image/svg+xml" data="../figures/fig-generation-decay.svg?v=2" role="img" aria-label="Reasoning tokens per turn in the generation condition. K3: enumerate 3,038 to 1,188 to 155, longdoc 4,546 to 2,336 to 1,389, build 327 to 418 to 241. K2.6: enumerate 4,451 to 4,789 to 2,505, build 3,047 to 1,863 to 1,770, longdoc 8,365 to 361 to 1,056. All six end below where they started." style="width:100%;height:auto;aspect-ratio:760/380;display:block;">Figure 4: reasoning per turn, generation condition (SVG).</object>
+        <figcaption><b>Figure 4 — Told only to continue, both models spend less.</b> Reasoning tokens per
+          turn with a bare "Continue." between turns, no checker and no goal. All six runs end below where
+          they started; K3's enumerate run falls furthest.</figcaption>
+      </figure>
+
+      <p>Thinking hard once and then coasting is the economical policy <em>for a checker loop</em>:
+        precise feedback is coming next turn, so re-proving everything internally is waste. But there is a
+        plainer explanation than training. K3's API carries earlier reasoning forward from turn to turn;
+        <a href="https://huggingface.co/moonshotai/Kimi-K2.6">K2.6's</a> drops it by default. A model that
+        can still see its turn-1 plan has less to redo. The two runs in Figure 3 were also in different
+        spots when the checker replied: K3 had written nothing, and K2.6 had a nearly full draft. I
+        haven't separated any of these.</p>
+
+      <p>One more gap points the same way. In the one-shot condition K2.6 spends <strong>13,564 reasoning
+        tokens to K3's 6,501 (2.09×)</strong> for the same 3/3 result. That is one draw per task, at
+        different effort settings, so treat the ratio as rough. My favorite single number is still K2.6's
+        12,835 reasoning tokens, in loop mode, to find five three-digit numbers.</p>
+
+      <h2 id="s4">Exhibit C: The Hidden Wrapper Was a Chat Template</h2>
 
       <p>Send the identical one-line prompt to both models and read the bill: <strong>98 prompt
         tokens on K3, 20 on K2.6</strong>. Vary the prompt length across a four-point ladder and the
@@ -125,173 +199,80 @@
         </tbody>
       </table>
 
-      <p>The gap is a fixed, hidden, server-side template. Asked to repeat everything above the user
-        message, K3 refuses and names the thing it is protecting — "I can't share internal system
-        instructions or hidden prompt text" — while K2.6's chain muses that it doesn't "actually have
-        access to 'everything above this message'," and its visible reply comes back empty. One
-        generation has a harness identity; the other doesn't know what you're talking about.</p>
+      <p>In July I read that gap as a hidden harness. Asked to repeat everything above the user message,
+        K3 refused and named the thing it was protecting: "I can't share internal system instructions or
+        hidden prompt text." Then Moonshot released K3's weights along with
+        <a href="https://huggingface.co/moonshotai/Kimi-K3/blob/main/encoding_k3.py">its prompt
+        encoder</a>, and the answer is duller. The wrapper is role tags plus a system message telling the
+        model its thinking effort: 88 tokens at <code>max</code>, counted with the published tokenizer,
+        against 8 for K2.6. It says nothing about loops, tools or files. The bill was real. The harness
+        wasn't.</p>
 
-      <h2 id="s3">Exhibit B: It Planned for a Workspace That Wasn't There</h2>
+      <h2 id="s5">The Audit: Three of My Own Findings, Busted</h2>
 
-      <p>The failure from the cold open, quantified. The loop prompt says "your files/prior output
-        persist." K3's chain builds a world out of that sentence — a bash file write, a Python
-        verifier, <em>"The harness says files persist"</em> — and spends turn 1 waiting for a tool
-        round-trip that cannot come: 5,666 tokens of reasoning, 41 tokens of visible output. Turn 2
-        is the redeeming half: the chain reads the checker feedback, debugs <em>the harness</em>
-        rather than the task ("the checker is looking at my response output rather than a file"),
-        writes the full document inline, and passes. K2.6 does none of this in three runs out of
-        three; its deliverable always lives in the message text.</p>
-
-      <figure>
-        <object type="image/svg+xml" data="../figures/fig-workspace-hallucination.svg?v=4" role="img" aria-label="Token allocation within turn 1 of the longdoc task, loop condition. Kimi K3: 5,666 reasoning tokens against 41 tokens of visible output — 0.7 percent of the turn; the checker scored 0 words. Kimi K2.6: 5,236 reasoning tokens against 2,806 output tokens — 34.9 percent of the turn." style="width:100%;height:auto;aspect-ratio:760/340;display:block;">Figure 2: token allocation within turn 1, longdoc loop (SVG).</object>
-        <figcaption><b>Figure 2.</b> Where turn 1's tokens went (longdoc task, loop condition).
-          Similar reasoning spend, opposite output behavior: K3 released 0.7% of its turn as visible
-          output — it planned a file write for a workspace that does not exist, and the checker
-          scored 0 words — while K2.6 released 34.9%, a full draft. This figure is a snapshot of one
-          turn's <em>allocation</em>; how the reasoning component then changes across turns is
-          Figure 3.</figcaption>
-      </figure>
-
-      <div class="kbox"><b>The signature, stated plainly:</b> the newer model's prior is that a loop
-        harness comes with tools and persistent state — an assumption strong enough to hallucinate the
-        workspace and burn an iteration. That prior has to come from somewhere, and the obvious
-        somewhere is training environments where loops <em>do</em> have file systems. The old model has
-        no such prior. Ironically, the one behavior a loop should never produce — losing a turn to an
-        imagined environment — is itself the best evidence of loop training.</div>
-
-      <h2 id="s4">Exhibit C: Front-Load-Then-Collapse Is a Trait, Not a Mood</h2>
-
-      <p>The same signature, in trajectories. Under the loop, the two models diverge on the same task
-        from nearly the same starting point: after one round of checker feedback, K3 cuts its
-        reasoning 5.5× and passes; K2.6 escalates by half again, on the very turn after its false
-        promise was rejected.</p>
+      <p>Before believing any of this, I attacked it: an 11-agent adversarial audit re-read every chain,
+        rechecked my count of harness vocabulary one match at a time, and replayed my checkers on edited
+        transcripts. Three headline findings died. They stay in the post, because leaving them out would
+        mislead.</p>
 
       <figure>
-        <object type="image/svg+xml" data="../figures/fig-loop-trajectories.svg?v=5" role="img" aria-label="Reasoning tokens per turn on the longdoc task in the loop condition. K3 falls from 5,666 on turn 1 to 1,025 on turn 2, when it passes; K2.6 rises from 5,236 to 7,815. A dagger marks K2.6's turn 1, whose response contained a false completion promise." style="width:100%;height:auto;aspect-ratio:760/360;display:block;">Figure 3: reasoning per turn, loop condition (SVG).</object>
-        <figcaption><b>Figure 3.</b> Reasoning tokens per turn on the same run as Figure 2 (longdoc
-          task, loop condition) — now the time axis. After one round of checker feedback, K3 reduces
-          reasoning 5.5× (5,666&thinsp;→&thinsp;1,025) and passes; K2.6 increases 49%
-          (5,236&thinsp;→&thinsp;7,815). Figure 2 showed <em>allocation within</em> turn 1; this
-          figure shows <em>adaptation between</em> turns. †&thinsp;K2.6's turn-1 response contained a
-          false completion promise, rejected by the checker.</figcaption>
-      </figure>
-
-      <p>The decay is not a reaction to feedback — it appears where no feedback exists. In the
-        generation condition, with nothing between turns but the word "Continue.", K3's spend falls
-        steeply anyway; K2.6 largely holds, treating every turn as a fresh occasion for full
-        re-verification.</p>
-
-      <figure>
-        <object type="image/svg+xml" data="../figures/fig-generation-decay.svg?v=1" role="img" aria-label="Reasoning tokens per turn in the generation condition. K3's substantive runs decay steeply: enumerate 3,038 to 1,188 to 155; longdoc 4,546 to 2,336 to 1,389. K2.6 largely holds: enumerate 4,451 to 4,789 to 2,505; build 3,047 to 1,863 to 1,770. Lighter series are each model's off-pattern run." style="width:100%;height:auto;aspect-ratio:760/380;display:block;">Figure 4: reasoning per turn, generation condition (SVG).</object>
-        <figcaption><b>Figure 4.</b> Reasoning tokens per turn, generation condition (a bare
-          "Continue." between turns; no checker, no goal). K3's substantive runs decay steeply;
-          K2.6 largely holds. Lighter series are each model's off-pattern run — K3's build run idled
-          near 300 tokens/turn; K2.6's longdoc run collapsed after declaring the document
-          complete.</figcaption>
-      </figure>
-
-      <p>Front-load-then-collapse is the economical policy <em>for a checker loop</em> — precise
-        external feedback is coming next turn, so re-proving everything internally is waste. K2.6's
-        habit is the rational policy for chat, where no checker is coming — and it is expensive: in
-        the one-shot condition K2.6 spends <strong>13,564 reasoning tokens to K3's 6,501 (2.09×)</strong>
-        for the identical 3/3 result. Each model spends thought the way its training environment paid
-        it to. My favorite single number: K2.6 spent 12,835 reasoning tokens, in loop mode, to find
-        five three-digit numbers.</p>
-
-      <h2 id="s5">Exhibit D: Both Know the Folklore; Only One Scrubs It</h2>
-
-      <p>The provenance check. Both models name the genre in their reasoning; only the newer one
-        treats the names as something to sanitize on the way out. All quotes verbatim from the
-        chains and outputs of the longdoc runs:</p>
-
-      <table>
-        <thead>
-          <tr><th></th><th>In the reasoning chain</th><th>In the emitted document</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><b>Kimi K3</b></td>
-            <td>"inspired by real-world patterns: Anthropic's Claude Code with stop hooks" · "the
-              'Ralph' loop — Geoffrey Huntley"</td>
-            <td><code>claude -p …</code> rewritten to <code>agent --prompt …</code>; the attribution
-              anonymized to "practitioner folklore"</td>
-          </tr>
-          <tr>
-            <td><b>Kimi K2.6</b></td>
-            <td>"Ralph loop" · guesses the task is "from some benchmark" · claims to have seen
-              "previous similar tasks"</td>
-            <td>No sanitization pass — names the genre in its head and simply writes</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <p>The folklore is in both training corpora; the scrub-the-vendor-names reflex is new.</p>
-
-      <h2 id="s6">The Audit: Three of My Own Findings, Busted</h2>
-
-      <p>Before believing any of this, I attacked it: an 11-agent adversarial audit re-read every
-        chain, hand-reclassified all 223 marker hits, and replayed my checkers counterfactually.
-        Three headline findings died. They stay in the post, because a benchmark that only reports its
-        surviving claims is lying by omission — and this is n&thinsp;=&thinsp;1 per cell throughout,
-        so even the survivors are directional.</p>
-
-      <figure>
-        <object type="image/svg+xml" data="../figures/fig-decontamination.svg?v=1" role="img" aria-label="Harness-vocabulary marker density in one-shot reasoning, before and after decontamination. Raw lexicon counts: 12.0 per 1,000 reasoning tokens for K3 and 7.6 for K2.6. After removing programming vocabulary and document subject matter, both models measure 0.00." style="width:100%;height:auto;aspect-ratio:760/320;display:block;">Figure 5: marker density before and after decontamination (SVG).</object>
-        <figcaption><b>Figure 5.</b> Harness-vocabulary marker density in one-shot reasoning, before
-          and after decontamination. Manual reclassification of all 223 matches removed programming
-          vocabulary ("while loop") and the longdoc task's own subject matter; the corrected density
-          is 0.00 for both models. A residual gap survives only in the loop condition, where the
-          harness is explicitly declared (9.68 vs 7.65).</figcaption>
+        <object type="image/svg+xml" data="../figures/fig-decontamination.svg?v=2" role="img" aria-label="Harness-vocabulary marker density in one-shot reasoning, before and after decontamination. Raw lexicon counts: 12.0 per 1,000 reasoning tokens for K3 and 7.6 for K2.6. After removing programming vocabulary and excluding the longdoc task, both models measure 0.00." style="width:100%;height:auto;aspect-ratio:760/320;display:block;">Figure 5: marker density before and after decontamination (SVG).</object>
+        <figcaption><b>Figure 5 — The vocabulary gap was my word list.</b> Harness words per 1,000 reasoning
+          tokens, one-shot. Outside longdoc the audit re-read all 223 matches, and every one-shot hit was
+          ordinary programming or maths, like "while loop." Longdoc is excluded because its assigned topic
+          is agent loops. What's left is 0.00 for both models.</figcaption>
       </figure>
 
       <ul>
-        <li><strong>"K3 talks about harnesses even unprompted" — my lexicon.</strong> Figure 5: the
-          apparent gap was measurement artifact. Neither model muses about stop hooks unprompted.</li>
+        <li><strong>"K3 talks about harnesses even unprompted" — my lexicon.</strong> Unprompted, neither
+          model does (Figure 5). Told it is in a loop, K3 mentions it slightly more: 9.68 against 7.65 per
+          1,000 tokens.</li>
         <li><strong>"K3 is more honest about completion" — an anecdote.</strong> K2.6 estimated
           "≈2,720 words" by sentence math and promised in good faith at 2,246 against a 2,400
-          minimum. K3's clean record on the same run is partly structural — it emitted no document
+          minimum. K3's clean record on the same run is partly structural: it emitted no document
           that turn, so no promise could have been false.</li>
-        <li><strong>"K3 is fragile under bare 'Continue.'" — my checker.</strong> The working class
-          never left the transcript; K3's later turns appended auxiliary snippets that hijacked my
-          take-the-last-code-block heuristic, and a counterfactual replay passes. If you benchmark
-          loops, your checker is part of the experiment whether you like it or not.</li>
+        <li><strong>"K3 is fragile under bare 'Continue.'" — my checker.</strong> This was the one failed
+          run of the 18. The correct class was in the transcript the whole time; K3's later turns appended
+          auxiliary snippets that hijacked my take-the-last-code-block heuristic, and a replay without them
+          passes. If you benchmark loops, your checker is part of the experiment whether you like it or
+          not.</li>
       </ul>
 
-      <h2 id="s7">Verdict: The Harness Lives in the Priors</h2>
+      <p>A fourth exhibit is out of this draft until I have more runs. It compared how each model handled
+        the names "Ralph" and "Claude Code" in what it wrote, and it rested on one document per model, on a
+        topic that asked for those names.</p>
 
-      <p>So: did we see the harness in the weights? Yes — but not where I first looked. The new
-        generation doesn't <em>talk</em> about loops more; with contamination removed, neither model
-        does (Figure 5). The tuning shows up as <strong>priors and budget shape</strong>: assume an
-        agentic workspace with tools and persistent state, strongly enough to hallucinate one
-        (Figure 2); plan hard up front, then iterate cheaply off external feedback (Figures 3–4);
-        ship wrapped in a hidden template the previous generation simply doesn't have (Exhibit A's
-        table). The
-        older model, meanwhile, is a chat-native heavy re-verifier that treats the loop as a retry
-        channel — it even wrote a section <em>advocating</em> chunking, in a document it refused to
-        chunk.</p>
+      <h2 id="s6">Verdict: If It's There, It's in the Priors</h2>
+
+      <p>So: did we see the harness in the weights? Maybe, and not where I first looked. The new
+        generation doesn't <em>talk</em> about loops unprompted, and the wrapper it ships in is an ordinary
+        template. What's left are two habits that loop training would plausibly leave behind: assuming a
+        workspace with tools and persistent files (Figure 2), and planning hard up front, then iterating
+        cheaply off feedback (Figure 3).</p>
 
       <table>
         <thead>
           <tr><th>Signal</th><th>Kimi K3 (new)</th><th>Kimi K2.6 (old)</th></tr>
         </thead>
         <tbody>
-          <tr><td>Hidden serving template (A)</td><td>~86 tokens, defended by name</td><td>~8 tokens (≈ none)</td></tr>
-          <tr><td>Environment prior under a loop (B)</td><td>Assumes tools + persistent files (hallucinated a workspace)</td><td>Deliverable in message text, always</td></tr>
-          <tr><td>Reasoning across iterations (C)</td><td>Front-load, then collapse (5,666&thinsp;→&thinsp;1,025)</td><td>Hold or escalate (5,236&thinsp;→&thinsp;7,815)</td></tr>
-          <tr><td>One-shot reasoning spend (C)</td><td>6,501 tokens (3/3 pass)</td><td>13,564 tokens (3/3 pass)</td></tr>
-          <tr><td>Loop folklore in the corpus (D)</td><td>Names Claude Code stop hooks &amp; Huntley's Ralph — then scrubs them</td><td>Names "Ralph loop," guesses "from some benchmark"</td></tr>
+          <tr><td>Imagined a file workspace in the loop (A)</td><td>1 of 3 runs</td><td>0 of 3 runs</td></tr>
+          <tr><td>Reasoning after checker feedback, longdoc (B)</td><td>5,666&thinsp;→&thinsp;1,025</td><td>5,236&thinsp;→&thinsp;7,815</td></tr>
+          <tr><td>Reasoning under bare "Continue.", turn 3 as a share of turn 1 (B)</td><td>23%</td><td>34%</td></tr>
+          <tr><td>One-shot reasoning spend (B)</td><td>6,501 tokens (3/3 pass)</td><td>13,564 tokens (3/3 pass)</td></tr>
+          <tr><td>Chat template (C)</td><td>~86 tokens: role tags and a thinking-effort message</td><td>~8 tokens: role tags</td></tr>
           <tr><td>Harness talk, unprompted (audit)</td><td>0.00 / 1k tokens</td><td>0.00 / 1k tokens</td></tr>
         </tbody>
       </table>
 
-      <p>The experiment I'd run next is the one this design couldn't reach: give both models a
-        <em>real</em> file-write tool and re-run the loop arm — if K3's workspace prior is training
-        residue, it should flip from the bug that cost it a turn into a clean advantage the moment the
-        environment matches the prior. Standard caveats: one sample per cell, and the comparison
-        bundles weights, effort settings, and the hidden template into one diff — this experiment can
-        see <em>that</em> the generations differ, not which lever did it. Related experiment:
-        <a href="two-claudes-in-a-bare-shell.html">five frontier models in a bare shell</a>, where
-        similar personality splits show up under a much thinner harness. If you think my
+      <p>The comparison bundles weights, effort settings, the template, and how reasoning is carried
+        between turns, so it can see <em>that</em> the generations differ, not which lever did it. The
+        experiment I'd run next is the one this design couldn't reach: more runs per cell, and a
+        <em>real</em> file-write tool in the loop arm. If K3's workspace prior is training residue, it
+        should flip from the bug that cost it a turn into a clean advantage the moment the environment
+        matches the prior.</p>
+
+      <p class="meta" style="margin-top:32px">Related: <a href="two-claudes-in-a-bare-shell.html">Two Claudes
+        in a bare shell</a> runs five frontier models under a much thinner harness. If you think my
         instrumentation is still fooling me somewhere, I'd genuinely like to know where.</p>
 
     </article>

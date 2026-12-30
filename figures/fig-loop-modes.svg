@@ -48,7 +48,7 @@
   <rect x="292" y="220" width="104" height="34" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
   <text x="344" y="241" font-size="12.5" fill="#1b1b1a" text-anchor="middle">model turn</text>
   <line x1="396" y1="237" x2="446" y2="237" stroke="#6b6b66" stroke-width="1.4" marker-end="url(#arr)"/>
-  <text x="418" y="226" font-size="10.5" fill="#6b6b66" text-anchor="middle" font-style="italic">tries to stop</text>
+  <text x="423" y="210" font-size="10.5" fill="#6b6b66" text-anchor="middle" font-style="italic">tries to stop</text>
 
   <rect x="450" y="214" width="130" height="46" rx="6" fill="#eaf6f0" stroke="#178a5c"/>
   <text x="515" y="233" font-size="12.5" fill="#1b1b1a" text-anchor="middle" font-weight="600">stop hook</text>
@@ -62,8 +62,8 @@
   <text x="694" y="248" font-size="10.5" fill="#6b6b66" text-anchor="middle">pass + promise</text>
 
   <!-- fail loop-back -->
-  <path d="M 515 260 L 515 322 L 344 322 L 344 258" fill="none" stroke="#178a5c" stroke-width="1.6" marker-end="url(#arrg)"/>
-  <text x="430" y="313" font-size="11.5" fill="#178a5c" text-anchor="middle" font-weight="600">fail: stop BLOCKED</text>
+  <path d="M 515 260 L 515 322 L 344 322 L 344 258" fill="none" stroke="#6b6b66" stroke-width="1.6" marker-end="url(#arr)"/>
+  <text x="430" y="313" font-size="11.5" fill="#6b6b66" text-anchor="middle" font-weight="600">fail: stop BLOCKED</text>
   <text x="430" y="340" font-size="11.5" fill="#6b6b66" text-anchor="middle">checker feedback + the SAME prompt re-fed</text>
 
   <text x="380" y="380" font-size="11.5" fill="#6b6b66" text-anchor="middle">Completion = checker passes AND the model emits &#60;promise&#62;COMPLETE&#60;/promise&#62; &#8212; and it may not lie to exit.</text>
@@ -78,5 +78,5 @@
   <rect x="330" y="431" width="7" height="7" fill="#178a5c"/>
   <text x="344" y="439" font-size="10.5" fill="#1b1b1a"><tspan font-weight="600">build</tspan> &#8212; a queue class, executed against eight hidden behavior checks</text>
   <rect x="330" y="450" width="7" height="7" fill="#178a5c"/>
-  <text x="344" y="458" font-size="10.5" fill="#1b1b1a"><tspan font-weight="600">longdoc</tspan> &#8212; twelve sections, &#8805;2,400 words, merged across turns</text>
+  <text x="344" y="458" font-size="10.5" fill="#1b1b1a"><tspan font-weight="600">longdoc</tspan> &#8212; twelve sections on agent loops, &#8805;2,400 words</text>
 </svg>

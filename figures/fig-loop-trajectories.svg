@@ -19,14 +19,14 @@
   <path d="M 190 129.8 L 570 46.0" fill="none" stroke="#b5482e" stroke-width="2.2"/>
   <circle cx="190" cy="129.8" r="4.5" fill="#b5482e"><title>K2.6 turn 1: 5,236 reasoning tokens &#8224;</title></circle>
   <circle cx="570" cy="46.0" r="4.5" fill="#b5482e"><title>K2.6 turn 2: 7,815 reasoning tokens</title></circle>
-  <text x="182" y="122" font-size="11" fill="#1b1b1a" text-anchor="end">5,236&#8224;</text>
+  <text x="180" y="138" font-size="11" fill="#b5482e" font-weight="600" text-anchor="end">5,236&#8224;</text>
   <text x="580" y="50" font-size="11.5" fill="#1b1b1a" font-weight="600">K2.6&#8195;7,815</text>
 
   <!-- K3: 5,666 -> 1,025 -->
   <path d="M 190 115.9 L 570 266.7" fill="none" stroke="#178a5c" stroke-width="2.2"/>
   <circle cx="190" cy="115.9" r="4.5" fill="#178a5c"><title>K3 turn 1: 5,666 reasoning tokens</title></circle>
   <circle cx="570" cy="266.7" r="4.5" fill="#178a5c"><title>K3 turn 2: 1,025 reasoning tokens; run passes</title></circle>
-  <text x="182" y="106" font-size="11" fill="#1b1b1a" text-anchor="end">5,666</text>
+  <text x="180" y="113" font-size="11" fill="#178a5c" font-weight="600" text-anchor="end">5,666</text>
   <text x="580" y="271" font-size="11.5" fill="#1b1b1a" font-weight="600">K3&#8195;1,025</text>
 
   <!-- x labels -->

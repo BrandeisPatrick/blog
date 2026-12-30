@@ -28,17 +28,17 @@
 
   <!-- end labels with leaders -->
   <g font-size="10.5" fill="#1b1b1a">
-    <line x1="600" y1="227.6" x2="606" y2="225" stroke="#ececec"/><text x="608" y="228">K2.6 enumerate (2,505)</text>
-    <line x1="600" y1="248.9" x2="606" y2="246" stroke="#ececec"/><text x="608" y="249">K2.6 build (1,770)</text>
-    <line x1="600" y1="259.9" x2="606" y2="262" stroke="#ececec"/><text x="608" y="265">K3 longdoc (1,389)</text>
-    <line x1="600" y1="269.5" x2="606" y2="277" stroke="#ececec"/><text x="608" y="280" fill="#6b6b66" opacity="0.75">K2.6 longdoc (1,056)</text>
-    <line x1="600" y1="293.0" x2="606" y2="292" stroke="#ececec"/><text x="608" y="295" fill="#6b6b66" opacity="0.75">K3 build (241)</text>
-    <line x1="600" y1="295.5" x2="606" y2="307" stroke="#ececec"/><text x="608" y="310">K3 enumerate (155)</text>
+    <line x1="600" y1="227.6" x2="606" y2="225" stroke="#ececec"/><text x="608" y="228">K2.6 enumerate, &#8722;44%</text>
+    <line x1="600" y1="248.9" x2="606" y2="246" stroke="#ececec"/><text x="608" y="249">K2.6 build, &#8722;42%</text>
+    <line x1="600" y1="259.9" x2="606" y2="262" stroke="#ececec"/><text x="608" y="265">K3 longdoc, &#8722;69%</text>
+    <line x1="600" y1="269.5" x2="606" y2="277" stroke="#ececec"/><text x="608" y="280" fill="#6b6b66" opacity="0.75">K2.6 longdoc, &#8722;87%</text>
+    <line x1="600" y1="293.0" x2="606" y2="292" stroke="#ececec"/><text x="608" y="295" fill="#6b6b66" opacity="0.75">K3 build, &#8722;26%</text>
+    <line x1="600" y1="295.5" x2="606" y2="307" stroke="#ececec"/><text x="608" y="310">K3 enumerate, &#8722;95%</text>
   </g>
 
   <!-- x labels -->
   <g font-size="11" fill="#6b6b66" text-anchor="middle">
-    <text x="170" y="322">turn 1</text><text x="385" y="322">turn 2</text><text x="588" y="322">turn 3</text>
+    <text x="170" y="322">turn 1</text><text x="385" y="322">turn 2</text><text x="600" y="322">turn 3</text>
   </g>
 
   <!-- legend -->
@@ -47,6 +47,6 @@
   <rect x="564" y="14" width="14" height="4" rx="2" fill="#b5482e"/>
   <text x="584" y="20" font-size="11.5" fill="#1b1b1a">Kimi K2.6</text>
 
-  <text x="110" y="352" font-size="10.5" fill="#6b6b66">Lighter series are each model&#8217;s off-pattern run: K3&#8217;s build run idled near 300 tokens/turn;</text>
-  <text x="110" y="366" font-size="10.5" fill="#6b6b66">K2.6&#8217;s longdoc run collapsed after declaring the document complete on turn 2.</text>
+  <text x="110" y="352" font-size="10.5" fill="#6b6b66">Labels: change from turn 1 to turn 3. Lighter lines: K3&#8217;s build run, which never spent much,</text>
+  <text x="110" y="366" font-size="10.5" fill="#6b6b66">and K2.6&#8217;s longdoc run, which declared the document complete on turn 2.</text>
 </svg>

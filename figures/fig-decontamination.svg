@@ -28,12 +28,10 @@
   <text x="250" y="302" font-size="11.5" fill="#1b1b1a" text-anchor="middle">raw lexicon count</text>
 
   <!-- corrected group -->
-  <rect x="460" y="277" width="44" height="3" fill="#178a5c"><title>K3, harness references only: 0.00</title></rect>
   <text x="482" y="270" font-size="11" fill="#1b1b1a" text-anchor="middle" font-weight="600">0.00</text>
-  <rect x="516" y="277" width="44" height="3" fill="#b5482e"><title>K2.6, harness references only: 0.00</title></rect>
   <text x="538" y="270" font-size="11" fill="#1b1b1a" text-anchor="middle" font-weight="600">0.00</text>
-  <text x="510" y="302" font-size="11.5" fill="#1b1b1a" text-anchor="middle">harness references only</text>
+  <text x="510" y="302" font-size="11.5" fill="#1b1b1a" text-anchor="middle">harness references only, longdoc excluded</text>
 
-  <text x="120" y="46" font-size="11" fill="#6b6b66">One-shot condition. All 223 matches manually reclassified; removed: programming vocabulary</text>
-  <text x="120" y="60" font-size="11" fill="#6b6b66">(&#8220;while loop&#8221;) and the longdoc task&#8217;s own subject matter.</text>
+  <text x="120" y="46" font-size="11" fill="#6b6b66">One-shot condition. The audit re-read the 223 matches outside longdoc one by one: every</text>
+  <text x="120" y="60" font-size="11" fill="#6b6b66">one-shot hit was ordinary programming or maths (&#8220;while loop&#8221;). longdoc is about agent loops by assignment.</text>
 </svg>
