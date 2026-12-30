@@ -85,7 +85,7 @@
     { w: 560, lab: '1× (baseline)', ex: 'MHA — every query head has its own K/V head: full quality, and the full-size cache.' },
     { w: 4.4, lab: '128× smaller', ex: 'MQA — all query heads read one shared K/V head: 128× smaller at 128 heads, at some cost in quality.' },
     { w: 35, lab: '8–16× smaller', ex: 'GQA — K/V shared within groups (4× as drawn; 8–16× at real head counts), near-MHA quality — the open-model default.' },
-    { w: 9.8, lab: '~57× per-head', ex: 'MLA — K and V compressed to a low-rank latent; only the latent is cached (93.3% reduction reported).' }
+    { w: 9.8, lab: '~57× smaller', ex: 'MLA — only a compressed latent is cached: 576 values per token per layer, against 32,768 for a 128-head MHA.' }
   ];
   var cbar = document.getElementById('cbar'), clab = document.getElementById('clab'),
       expl = document.getElementById('expl');
@@ -102,6 +102,7 @@
   for (var i = 0; i < 4; i++) (function (k) {
     document.getElementById('bt' + k).addEventListener('click', function () { setMode(k); });
   })(i);
+  setMode(2);
 })();
 ]]></script>
 </svg>

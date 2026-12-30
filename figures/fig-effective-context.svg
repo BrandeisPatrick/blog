@@ -76,6 +76,7 @@
   for (var k = 0; k < 3; k++) (function (m) {
     document.getElementById('tb' + m).addEventListener('click', function () { set(m); });
   })(k);
+  set(1);
 })();
 ]]></script>
 </svg>

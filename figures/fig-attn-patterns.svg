@@ -100,6 +100,7 @@
   for (var k = 0; k < 5; k++) (function (m) {
     document.getElementById('pb' + m).addEventListener('click', function () { set(m); });
   })(k);
+  set(2);
 })();
 ]]></script>
 </svg>

@@ -9,7 +9,7 @@
 <text x="84" y="91.5" font-size="10.5" fill="#6b6b66" text-anchor="end">10T</text>
 <line x1="90" y1="48.0" x2="700" y2="48.0" stroke="#ececec"/>
 <text x="84" y="51.5" font-size="10.5" fill="#6b6b66" text-anchor="end">100T</text>
-<polyline points="126.4,148.9 293.0,122.2 412.3,116.0 504.3,81.0 578.9,65.7 677.2,67.3" fill="none" stroke="#b5482e" stroke-width="2"/>
+<polyline points="126.4,148.9 293.0,122.2 412.3,116.0 504.3,81.0 578.9,65.7 664.5,67.3" fill="none" stroke="#b5482e" stroke-width="2"/>
 <circle cx="126.4" cy="148.9" r="4" fill="#b5482e"><title>GPT-3 · 300B (2020)</title></circle>
 <text x="134.4" y="162.9" font-size="10.5" fill="#6b6b66">GPT-3 · 300B</text>
 <circle cx="293.0" cy="122.2" r="4" fill="#b5482e"><title>Chinchilla · 1.4T (2022)</title></circle>
@@ -20,8 +20,8 @@
 <text x="498.3" y="71.0" font-size="10.5" fill="#6b6b66" text-anchor="end">Llama 3 · ~15T</text>
 <circle cx="578.9" cy="65.7" r="4" fill="#b5482e"><title>Qwen3 · 36T (2025)</title></circle>
 <text x="564.9" y="55.7" font-size="10.5" fill="#6b6b66" text-anchor="end">Qwen3 · 36T</text>
-<circle cx="677.2" cy="67.3" r="4" fill="#b5482e"><title>DeepSeek-V4 · 32–33T (2026)</title></circle>
-<text x="647.2" y="89.3" font-size="10.5" fill="#6b6b66" text-anchor="end">DeepSeek-V4 · 32–33T</text>
+<circle cx="664.5" cy="67.3" r="4" fill="#b5482e"><title>DeepSeek-V4 · 32–33T (2026)</title></circle>
+<text x="700" y="85" font-size="10.5" fill="#6b6b66" text-anchor="end">DeepSeek-V4 · 32–33T</text>
 <text x="700" y="37.3" font-size="11" fill="#b5482e" text-anchor="end" font-weight="600">~100&#215; in five years</text>
 <text x="64" y="206" font-size="13" fill="#1b1b1a" font-weight="700">post-training sets &#8212; samples</text>
 <rect x="290" y="198" width="8" height="8" fill="#ffffff" stroke="#2f6f7a" stroke-width="1.6"/><text x="303" y="206" font-size="10.5" fill="#6b6b66">released dataset (not one model's recipe)</text>
@@ -43,7 +43,7 @@
 <circle cx="536.1" cy="284.8" r="4" fill="#2f6f7a"><title>Tulu 3 · ~940K (2024)</title></circle>
 <text x="544.1" y="298.8" font-size="10.5" fill="#6b6b66">Tulu 3 · ~940K</text>
 <circle cx="659.0" cy="258.6" r="4" fill="#2f6f7a"><title>Nemotron 3 · 7M ≈ 80B tokens (2026)</title></circle>
-<text x="649.0" y="248.6" font-size="10.5" fill="#6b6b66" text-anchor="end">Nemotron 3 · 7M ≈ 80B tokens</text>
+<text x="668" y="258" font-size="10.5" fill="#6b6b66">Nemotron 3 · 7M</text><text x="668" y="270.5" font-size="10.5" fill="#6b6b66">≈ 80B tokens</text>
 <rect x="573.1" y="234.4" width="8" height="8" fill="#ffffff" stroke="#2f6f7a" stroke-width="1.8"><title>Llama-Nemotron set · 33M (2025) — released dataset</title></rect>
 <text x="567.1" y="230.4" font-size="10.5" fill="#6b6b66" text-anchor="end">Llama-Nemotron set · 33M</text>
 <line x1="90" y1="356" x2="700" y2="356" stroke="#ececec" stroke-width="1.5"/>
@@ -61,5 +61,5 @@
 <text x="545.2" y="376" font-size="11" fill="#6b6b66" text-anchor="middle">2025</text>
 <line x1="636.3" y1="356" x2="636.3" y2="361" stroke="#ececec"/>
 <text x="636.3" y="376" font-size="11" fill="#6b6b66" text-anchor="middle">2026</text>
-<text x="395" y="402" font-size="12" fill="#1b1b1a" text-anchor="middle">both axes log &#8212; a 2026 flagship's whole SFT stage (&#8776;80B tokens) is ~0.3% of its 25T-token pretraining</text>
+<text x="395" y="402" font-size="12" fill="#1b1b1a" text-anchor="middle">both vertical axes log &#8212; a 2026 flagship's whole SFT stage (&#8776;80B tokens) is ~0.3% of its 25T-token pretraining</text>
 </svg>

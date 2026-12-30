@@ -9,6 +9,7 @@
   <style>
     /* Post-local: figures run the full text-column width */
     .article figure { max-width: none; }
+    .tw { overflow-x: auto; }
   </style>
 </head>
 <body class="wide">
@@ -30,31 +31,38 @@
             <li><a href="#s5">The Optimizer: Keeping a Bolt-On Second Training Run Alive</a></li>
             <li><a href="#s6">Post-Training: The Window Is Pretrained; Using It Is Reinforced</a></li>
             <li><a href="#s7">Evaluation: The Needle Saturated — Effective Context Is the Real Spec</a></li>
-            <li><a href="#s8">The Modern 1M Recipe, Assembled</a></li>
             <li><a href="#s9">What a Million Tokens Buys: Long-Horizon Work</a></li>
+            <li><a href="#s8">The Modern 1M Recipe, Assembled</a></li>
             <li><a href="#r">References &amp; Further Reading</a></li>
           </ol>
         </nav>
       </details>
 
-      <p>In 2020 GPT-3 read 2,048 tokens — about three pages. Today's default is a million and the
-        record is ten: a 5,000× stretch in five years that no single trick explains. Here is how it
-        actually happened.</p>
+      <p>In 2020 GPT-3 read 2,048 tokens — about three pages. Today's default is a million, and the
+        record among released open-weight models is ten million: a 5,000× stretch in five years. No single
+        trick explains it. Five things had to change: how a model encodes position, how it computes
+        attention, what lengths it trains on, how that extra training stays stable, and what
+        post-training teaches it to do with the room.</p>
+
+      <p>One distinction runs through all five. The <b>advertised</b> window is how much a model accepts;
+        the <b>effective</b> window is how much it can actually use.</p>
 
       <figure>
-        <object type="image/svg+xml" data="../figures/fig1-context-growth.svg?v=10" role="img" aria-label="Staircase chart of the largest context window over time: the first model to reach each size, from GPT-3 (2K) through GPT-4 (8K), Claude 2 (100K), and Gemini 1.5 Pro (1M) up to Llama 4 Scout (10M). Hollow dots on the 1M line mark each model line's first million-token model — hover one for its name: Gemini 3 Pro, Claude Opus 4.6, GPT-5.5." style="width:100%;height:auto;aspect-ratio:760/440;display:block;">Figure 1: context-window growth chart (SVG).</object>
-        <figcaption><b>Figure 1 — The context-window frontier, 2020–2026.</b> Largest available context window over time (log scale). Solid points: the first model to reach each size, GPT-3 (2K) through Llama 4 Scout (10M). Hollow points: each line's first 1M-token release — <a href="https://llm-stats.com/blog/research/gemini-3-pro-launch">Gemini 3 Pro</a>, <a href="https://www.anthropic.com/news/claude-opus-4-6">Claude Opus 4.6</a>, <a href="https://openai.com/index/introducing-gpt-5-5/">GPT-5.5</a>. The record has held at 10M; the default has settled at 1M.</figcaption>
+        <object type="image/svg+xml" data="../figures/fig1-context-growth.svg?v=11" role="img" aria-label="Staircase chart of the largest context window over time: the first model to reach each size, from GPT-3 (2K) through GPT-4 (8K), Claude (100K), and Gemini 1.5 Pro (1M) up to Llama 4 Scout (10M). Hollow dots on the 1M line mark the first million-token model in three later flagship series: Gemini 3 Pro, Claude Opus 4.6, GPT-5.4." style="width:100%;height:auto;aspect-ratio:760/440;display:block;">Figure 1: context-window growth chart (SVG).</object>
+        <figcaption><b>Figure 1 — The context-window frontier, 2020–2026.</b> Largest generally available context window over time (log scale). Solid points: the first model to reach each size, GPT-3 (2K) through Llama 4 Scout (10M); limited-access versions such as GPT-4-32K are left out. Hollow points: the first 1M-token model in three later flagship series — <a href="https://blog.google/products/gemini/gemini-3/">Gemini 3</a>, <a href="https://www.anthropic.com/news/claude-opus-4-6">Claude Opus</a> and <a href="https://openai.com/index/introducing-gpt-5-4/">GPT-5</a>. The default has settled at 1M.</figcaption>
       </figure>
 
       <hr />
 
       <h2 id="s2">Positional Encoding: RoPE for Local Order, NoPE for Long-Range Reach</h2>
 
-      <p>Self-attention is order-blind: shuffle the tokens and every attention score is unchanged —
+      <p>Self-attention by itself is order-blind: shuffle the tokens and every attention score is unchanged —
         "dog bites man" and "man bites dog" read the same. A <b>positional encoding</b> is the signal
         injected to tell the model where each token sits
-        (<a href="https://arxiv.org/abs/1706.03762">Vaswani et al., 2017</a>). The figure below builds
-        one such score from scratch to show why the shuffle changes nothing.</p>
+        (<a href="https://arxiv.org/abs/1706.03762">Vaswani et al., 2017</a>). GPT-3 learned one vector for
+        each position from 1 to 2,048. Position 2,049 had no vector, so its window was a hard limit.</p>
+
+      <p>The figure below builds one attention score from scratch, to show why shuffling changes nothing.</p>
 
       <figure>
         <object type="image/svg+xml" data="../figures/fig-embed-primer.svg?v=1" role="img" aria-label="Interactive diagram: the three tokens of 'dog bites man' each become a vector, drawn as arrows in circles. One token's query vector and another's key vector meet in a detail circle, where the attention score is their dot product — proportional to the cosine of the angle between them, shown on a live bar from minus one to plus one. Drag the key arrow to change the angle and watch the cosine and score bar update. Shuffling the tokens moves none of the vectors, so every score stays the same." style="width:100%;height:auto;aspect-ratio:760/352;display:block;">Figure 2: from tokens to an attention score (SVG).</object>
@@ -63,9 +71,9 @@
 
       <p><b>Rotary Position Embedding (RoPE)</b> (<a href="https://arxiv.org/abs/2104.09864">Su et al.,
         2021</a>) rotates every query and key — the vectors just introduced — by an angle proportional
-        to position, so the score between
-        positions <i>m</i> and <i>n</i> depends only on the offset <i>m − n</i> — relative position, at
-        zero parameter cost. Since LLaMA adopted it, RoPE has been effectively universal — Llama,
+        to position, so position enters the score between
+        <i>m</i> and <i>n</i> only through the offset <i>m − n</i> — relative position, at
+        zero parameter cost and with no last entry in a table. Since LLaMA adopted it, RoPE has been effectively universal — Llama,
         Mistral, Qwen, DeepSeek, and Gemma all use it.</p>
 
       <figure>
@@ -75,16 +83,16 @@
 
       <p>Two properties of the rotation become liabilities at long range: it induces a built-in
         <b>long-term decay</b> — the expected query–key score falls with distance, suppressing attention
-        to information far back — and its frequencies are <b>calibrated to the training length</b>, so
-        positions beyond it produce out-of-distribution angles. Position Interpolation
+        to information far back — and training only covers the <b>angles up to the training length</b>, so
+        positions beyond it produce out-of-distribution ones. Position Interpolation
         (<a href="https://arxiv.org/abs/2306.15595">Chen et al., 2023</a>) and YaRN
         (<a href="https://arxiv.org/abs/2309.00071">Peng et al., 2023</a>) — applied with a brief
-        continued-pretraining pass — carry most models to 128K and beyond, but they only push the training-length anchor outward. The
-        decay stays: a RoPE model stretched to a million tokens still struggles to <i>attend</i>
-        uniformly across them.</p>
+        continued-pretraining pass — carry most models to 128K and beyond, but they only move the point where unseen angles begin. The
+        decay stays: a RoPE model stretched to a million tokens still gives less weight to what is far
+        back.</p>
 
       <figure>
-        <img src="../figures/fig-rope-failure.svg" alt="RoPE's failure at range: attention score decays as token distance grows, and past the training length the curve gives way to scattered, unreliable points." />
+        <img src="../figures/fig-rope-failure.svg?v=2" alt="RoPE's failure at range: attention score decays as token distance grows, and past the training length the curve gives way to scattered, unreliable points." />
         <figcaption><b>Figure 4 — Where RoPE fails at range (schematic).</b> The rotation makes the query–key score decay as the offset grows (1), and offsets beyond the training length produce angles the model never saw, so attention past the wall is unreliable (2).</figcaption>
       </figure>
 
@@ -92,90 +100,119 @@
         applies no rotation and recovers token order from the causal mask alone — the rule that each
         token can only see the tokens before it
         (<a href="https://arxiv.org/abs/2305.19466">Kazemnejad et al., 2023</a>;
-        <a href="https://arxiv.org/abs/2501.18795">Yang et al., 2025</a>). No rotation means no decay
-        and no training-length anchor. Drag the key token below and watch RoPE's pairs dephase and its
+        <a href="https://arxiv.org/abs/2501.18795">Yang et al., 2025</a>). The mask is a real signal: token 5 can see four earlier tokens,
+        token 50 can see forty-nine. No rotation means no built-in decay and no out-of-range angles,
+        though NoPE models still degrade past some multiple of their training length
+        (<a href="https://arxiv.org/abs/2404.12224">Wang et al., 2024</a>). Drag the key token below and watch RoPE's pairs dephase and its
         match fall while NoPE's holds.</p>
 
       <figure>
-        <object type="image/svg+xml" data="../figures/fig5-rope-vs-nope.svg?v=6" role="img" aria-label="Interactive diagram of RoPE and NoPE mechanics: three RoPE frequency pairs rotate the key vector by an angle proportional to token offset, dephasing the query-key match as the offset grows; offsets beyond the training length produce angles unseen in training. A NoPE pair never rotates, so the match is unchanged at any offset. Drag along the token ruler to change the offset." style="width:100%;height:auto;aspect-ratio:760/404;display:block;">Figure 5: RoPE vs NoPE interactive comparison (SVG).</object>
+        <object type="image/svg+xml" data="../figures/fig5-rope-vs-nope.svg?v=7" role="img" aria-label="Interactive diagram of RoPE and NoPE mechanics: three RoPE frequency pairs rotate the key vector by an angle proportional to token offset, dephasing the query-key match as the offset grows; offsets beyond the training length produce angles unseen in training. A NoPE pair never rotates, so the match is unchanged at any offset. Drag along the token ruler to change the offset." style="width:100%;height:auto;aspect-ratio:760/404;display:block;">Figure 5: RoPE vs NoPE interactive comparison (SVG).</object>
         <figcaption><b>Figure 5 — RoPE vs NoPE, side by side (interactive).</b> RoPE rotates each two-dimensional pair of the key by ω·(m−n) — three of the <i>d</i>/2 frequency pairs shown, where <i>d</i> is the length of each query/key vector — so the pairs dephase and the match falls as the offset grows; offsets beyond the training length produce rotation angles never seen in training. A NoPE layer applies no rotation, so its match is independent of offset. Drag the key token along the ruler.</figcaption>
       </figure>
 
-      <p>The modern recipe combines the two — RoPE on most layers for sharp local order,
-        NoPE layers for the long-range reach — and it is what the longest-context models actually
-        do. Meta's Llama 4
+      <p>One influential recipe combines the two: RoPE on most layers for sharp local order, NoPE layers for
+        the long-range reach. Meta's Llama 4
         (<a href="https://huggingface.co/blog/llama4-release">2025</a>) calls it <b>iRoPE</b> — roughly
-        three RoPE layers for every NoPE layer, trained at 256K and generalizing to 10M tokens — and
+        three RoPE layers for every NoPE layer, trained at 256K and advertised at 10M tokens — and
         Hugging Face's fully-open SmolLM3 (<a href="https://huggingface.co/blog/smollm3">2025</a>)
-        publishes weights and recipe for the same pattern; the proprietary 1M models (Gemini, GPT-4.1,
-        Claude) don't disclose theirs but are widely assumed to do something similar. Keep that shape in
-        mind — a minority of layers doing the long-range work — because attention is about to repeat
-        it.</p>
+        publishes weights and recipe for the same pattern. It is not the only route: Qwen2.5-1M
+        (<a href="https://arxiv.org/abs/2501.15383">2025</a>) keeps RoPE in every layer, and the closed 1M
+        models don't say what they use. Keep the shape in mind, though — a minority of layers doing the
+        long-range work — because attention is about to repeat it.</p>
 
       <hr />
 
       <h2 id="s3">Attention, Rebuilt: Exact Attention Made Survivable</h2>
 
       <p>Attention is the mechanism that moves information between positions: each token scores every
-        other token and pulls in from the ones that matter
-        (<a href="https://arxiv.org/abs/1706.03762">Vaswani et al., 2017</a>). Compute grows as <i>O(N²)</i>,
-        because every token attends to every other; the <b>KV cache</b> — the keys and values kept for every past token to avoid
-        recomputing them — grows as <i>N</i> with a large constant: roughly 40 GB at 128K for
-        Llama 3 70B (<a href="https://arxiv.org/abs/2407.21783">Dubey et al., 2024</a>).</p>
-
-      <p>Under the hood, each token emits three vectors: a <b>query</b> — what it is looking for — a
+        other token and pulls in from the ones that matter. Each token emits three vectors: a <b>query</b> — what it is looking for — a
         <b>key</b> — what it can be matched by — and a <b>value</b> — what it hands over once matched.
-        An attention score is just the dot product of a query with a key — cosine similarity scaled by the two vectors' lengths. Click any token below to make it the query:</p>
+        Click any token below to make it the query:</p>
 
       <figure>
-        <object type="image/svg+xml" data="../figures/fig-attn-head-primer.svg?v=1" role="img" aria-label="Interactive anatomy of one attention head: six tokens along the bottom; click one to make it the query. The query is dotted against every visible token's key, softmax squashes the scores into positive weights that sum to 1, and the output is the weighted blend of the value vectors. Ghosted panels behind the diagram indicate many such heads run in parallel." style="width:100%;height:auto;aspect-ratio:760/424;display:block;">Figure 6: interactive anatomy of one attention head (SVG).</object>
+        <object type="image/svg+xml" data="../figures/fig-attn-head-primer.svg?v=2" role="img" aria-label="Interactive anatomy of one attention head: six tokens along the bottom; click one to make it the query. The query is dotted against every visible token's key, softmax squashes the scores into positive weights that sum to 1, and the output is the weighted blend of the value vectors. Ghosted panels behind the diagram indicate many such heads run in parallel." style="width:100%;height:auto;aspect-ratio:760/424;display:block;">Figure 6: interactive anatomy of one attention head (SVG).</object>
         <figcaption><b>Figure 6 — Anatomy of one attention head (interactive).</b> The highlighted token's query is dotted against the key of every token up to and including it; <b>softmax</b> squashes those scores into positive weights that sum to 1; the output is the blend of the value vectors, mixed by those weights. Click a token to move the query (the weights are illustrative, not from a real model). A model runs many of these side by side with different learned projections — each one is an <b>attention head</b>.</figcaption>
       </figure>
+
+      <p>Two costs follow. Compute grows as <i>O(N²)</i>, because every token attends to every other. Memory
+        grows as <i>N</i>, but with a large constant: the <b>KV cache</b> — the keys and values kept for
+        every past token to avoid recomputing them — takes roughly 40 GB at 128K for Llama 3.1 70B
+        (<a href="https://huggingface.co/blog/llama31">Hugging Face, 2024</a>).</p>
 
       <figure>
         <img src="../figures/fig-attn-mechanism.svg?v=2" alt="Doubling the tokens roughly quadruples the attention score matrix but only doubles the KV cache: 4 tokens give 10 pairs and 8 cached vectors, 8 tokens give 36 pairs and 16 cached vectors." />
         <figcaption><b>Figure 7 — Where the two costs come from.</b> Attention scores one cell per token pair and caches two vectors per token — so doubling the tokens (4 → 8 here) roughly quadruples the compute (10 → 36 pairs, <i>N²</i>) but only doubles the memory (8 → 16 vectors, <i>N</i>).</figcaption>
       </figure>
 
-      <p>For years the fixes were conservative: keep attention exact, compute it smarter, cache it
-        smaller.</p>
-
-      <figure>
-        <img src="../figures/fig-attn-failure.svg?v=2" alt="On a linear scale, quadratic attention cost rockets upward and crosses a fixed compute budget long before one million tokens, while sub-quadratic methods rise gently. Going from 2K to 1M tokens is 500 times the tokens but roughly 250,000 times the attention compute." />
-        <figcaption><b>Figure 8 — The quadratic wall (schematic).</b> Attention compute against context length, both on linear scales. Going from 2K to 1M is 500× the tokens but ~250,000× the compute: the quadratic exhausts any fixed budget long before a million tokens, while sub-quadratic methods stay affordable. Getting past this wall is what the rest of the attention story is about.</figcaption>
-      </figure>
+      <p>For years the fixes kept attention exact: cache it smaller, compute it smarter, and split it
+        across machines.</p>
 
       <h3>Cache Less: MHA → MQA → GQA → MLA</h3>
 
-      <p>The cache scales with length times per-token cost; the length is the point — the lever is what
-        each token costs. And what it stores per token is exactly each token's key and value vectors from the anatomy figure — queries do the searching fresh each step and are never cached. Everything after GPT-3's
-        <b>MHA</b> baseline — multi-head attention, each query head with its own K/V head — shares K/V
-        heads across more query heads, until <b>MLA</b>
-        (<a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2, 2024</a>) caches
-        only a low-rank compression of K and V — the same information in far fewer numbers. Click through:</p>
+      <p>The cache costs length times bytes per token. Length is what we want more of, so the bytes per token
+        have to come down. What each token stores is its key and value in every head of every layer; its
+        query is used once and thrown away. GPT-3's <b>MHA</b> baseline — multi-head attention — gives each
+        query head its own K/V head. Everything after it either shares K/V heads across query heads or, in
+        <b>MLA</b> (<a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2, 2024</a>), caches only a
+        low-rank compression of K and V. Click through:</p>
 
       <figure>
-        <object type="image/svg+xml" data="../figures/fig-attn-kvheads.svg?v=1" role="img" aria-label="Interactive comparison of KV-cache schemes: buttons switch between MHA, MQA, GQA, and MLA; eight query heads connect to the K/V heads they read, and a bar shows the cache per token shrinking from 1x to 128x smaller." style="width:100%;height:auto;aspect-ratio:760/316;display:block;">Figure 9: interactive KV-cache comparison (SVG).</object>
-        <figcaption><b>Figure 9 — Shrinking the KV cache (interactive).</b> Eight query heads on top connect to the K/V heads they read; the bar is the cache left per token (the eight-head diagram is schematic — the quoted reductions use real-model head counts). multi-query <b>MQA</b>'s (<a href="https://arxiv.org/abs/1911.02150">Shazeer, 2019</a>) 128× at 128 heads costs some quality; grouped-query <b>GQA</b>'s (<a href="https://arxiv.org/abs/2305.13245">Ainslie et al., 2023</a>) 8–16× keeps near-MHA quality and is the open-model default; multi-head-latent <b>MLA</b>'s ~57× is the <i>per-head</i> compression from DeepSeek's config numbers — the paper reports a 93.3% cache reduction; end-to-end analyses of the full DeepSeek-V3 cache report a still-dramatic ~28×. Orthogonally, <b>KV quantization</b> — storing each cached number in fewer bits (FP8, or 2–3 bit schemes like KIVI and KVQuant) — cuts the cache another 2–8×.</figcaption>
+        <object type="image/svg+xml" data="../figures/fig-attn-kvheads.svg?v=2" role="img" aria-label="Interactive comparison of KV-cache schemes: buttons switch between MHA, MQA, GQA, and MLA; eight query heads connect to the K/V heads they read, and a bar shows the cache per token shrinking from 1x to 128x smaller." style="width:100%;height:auto;aspect-ratio:760/316;display:block;">Figure 8: interactive KV-cache comparison (SVG).</object>
+        <figcaption><b>Figure 8 — Shrinking the KV cache (interactive).</b> Eight query heads on top connect to the K/V heads they read; the bar is the cache left per token. The eight-head diagram is schematic; the quoted reductions use real-model head counts.</figcaption>
       </figure>
+
+      <ul>
+        <li><b>MQA</b> (multi-query, <a href="https://arxiv.org/abs/1911.02150">Shazeer, 2019</a>) is 128×
+          smaller at 128 heads and loses some quality.</li>
+        <li><b>GQA</b> (grouped-query, <a href="https://arxiv.org/abs/2305.13245">Ainslie et al., 2023</a>)
+          is 8–16× smaller at near-MHA quality, and is the open-model default.</li>
+        <li><b>MLA</b> (multi-head latent) stores 576 values per token per layer in
+          <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a>, where a 128-head MHA would store
+          32,768: about 57× fewer. The 93.3% in the DeepSeek-V2 paper is measured against DeepSeek 67B,
+          which already used GQA.</li>
+        <li><b>KV quantization</b> stacks on top of any of these: 2–3 bits per cached number instead of 16
+          (<a href="https://arxiv.org/abs/2402.02750">KIVI</a>,
+          <a href="https://arxiv.org/abs/2401.18079">KVQuant</a>).</li>
+      </ul>
 
       <h3>Compute Smarter: FlashAttention</h3>
 
       <p><b>FlashAttention</b> (<a href="https://arxiv.org/abs/2205.14135">Dao et al., 2022</a>) computes
-        exact attention without ever materializing the <i>N×N</i> matrix, tiling Q, K, and V through SRAM (the GPU's small, fast on-chip memory) under a running softmax (<a href="https://arxiv.org/abs/2307.08691">FlashAttention-2</a>,
-        <a href="https://arxiv.org/abs/2407.08608">-3</a>). But it is an IO fix, not an algorithmic one —
-        the quadratic remains, just fed efficiently; at a million tokens you attack the exponent.</p>
+        exact attention without ever writing out the <i>N×N</i> matrix: it works block by block in SRAM, the
+        GPU's small, fast on-chip memory, updating the softmax as it goes
+        (<a href="https://arxiv.org/abs/2307.08691">FlashAttention-2</a>,
+        <a href="https://arxiv.org/abs/2407.08608">-3</a>). It saves memory traffic, not operations: the
+        count is still <i>N²</i>.</p>
+
+      <h3>Shard the Sequence</h3>
+
+      <p>However cheap each layer gets, a million-token sequence doesn't fit on one device.
+        <b>Ring Attention</b> (<a href="https://arxiv.org/abs/2310.01889">Liu et al., 2023</a>) gives each
+        GPU one slice of the sequence and passes keys and values around the ring, so every query meets
+        every key and no GPU holds the whole thing; MiniMax-01
+        (<a href="https://arxiv.org/abs/2501.08313">2025</a>) built a variant of it for its long-context
+        training. At serving time, PagedAttention
+        (<a href="https://arxiv.org/abs/2309.06180">Kwon et al., 2023</a>) cut KV-cache waste from 60–80% to
+        under 4%.</p>
 
       <hr />
 
       <h2 id="s3b">Attention, Replaced: Full Attention Becomes a Minority Layer</h2>
 
-      <p>By mid-2026, no major open-weight model reaches 1M tokens with dense attention in every layer.
-        The question became <b>what fraction of layers keep full attention, and what cheap primitive
-        fills the rest</b> — every answer skips most of the score matrix:</p>
+      <p>Everything so far makes exact attention cheaper to live with. None of it changes the exponent:</p>
 
       <figure>
-        <object type="image/svg+xml" data="../figures/fig-attn-patterns.svg?v=1" role="img" aria-label="Interactive attention-pattern explorer: a 20-by-20 causal grid of query-key cells with five pattern buttons — dense, sliding window, window plus global, learned blocks, and hybrid stack — and a live counter of cells computed out of 210." style="width:100%;height:auto;aspect-ratio:760/400;display:block;">Figure 10: interactive attention-pattern explorer (SVG).</object>
+        <img src="../figures/fig-attn-failure.svg?v=3" alt="On a linear scale, quadratic attention cost rockets upward and crosses a fixed compute budget long before one million tokens, while sub-quadratic methods rise gently. Going from 2K to 1M tokens is 500 times the tokens but roughly 250,000 times the attention compute." />
+        <figcaption><b>Figure 9 — The quadratic wall (schematic).</b> Attention compute against context length, both on linear scales. Going from 2K to 1M is 500× the tokens but ~250,000× the compute: the quadratic exhausts any fixed budget long before a million tokens, while sub-quadratic methods stay affordable.</figcaption>
+      </figure>
+
+      <p>To get past that wall, a model has to compute fewer scores. By mid-2026 the flagship open-weight
+        models released with a 1M window no longer run dense attention in every layer. The question became
+        <b>what fraction of layers keep full attention, and what cheap primitive fills the rest</b>:</p>
+
+      <figure>
+        <object type="image/svg+xml" data="../figures/fig-attn-patterns.svg?v=2" role="img" aria-label="Interactive attention-pattern explorer: a 20-by-20 causal grid of query-key cells with five pattern buttons — dense, sliding window, window plus global, learned blocks, and hybrid stack — and a live counter of cells computed out of 210." style="width:100%;height:auto;aspect-ratio:760/400;display:block;">Figure 10: interactive attention-pattern explorer (SVG).</object>
         <figcaption><b>Figure 10 — Which query–key scores actually get computed (interactive).</b> Twenty tokens, one cell per causal query–key pair — causal: each token may only look backward — 210 cells when dense. A sliding window plus a few global tokens (<a href="https://arxiv.org/abs/2004.05150">Longformer, 2020</a>; <a href="https://arxiv.org/abs/2007.14062">BigBird, 2020</a>) reaches <i>O(N)</i> — the window keeps local links but misses long range, the globals restore anchors to the start; learned blocks let the model pick where to look; the hybrid stack runs a cheap pattern in most layers and keeps full attention in a few.</figcaption>
       </figure>
 
@@ -184,18 +221,20 @@
       <p>The fixed patterns above were designed by hand (Sparse Transformers,
         <a href="https://arxiv.org/abs/1904.10509">Child et al., 2019</a>); DeepSeek's
         <a href="https://arxiv.org/abs/2502.11089">NSA</a> and Moonshot's
-        <a href="https://arxiv.org/abs/2502.13189">MoBA</a> (February 2025) train the pattern end-to-end.
+        <a href="https://arxiv.org/abs/2502.13189">MoBA</a> (February 2025) train the pattern end-to-end: the model scores past
+        tokens, or blocks of them, with something cheap, then runs full attention only on the few that score
+        highest.
         That September, <b>DeepSeek Sparse Attention</b> (DSA) shipped in
         <a href="https://api-docs.deepseek.com/news/news250929">DeepSeek-V3.2-Exp</a> at quality parity
-        with the dense model, with a long-context API price cut of more than half the same day. The price cut
-        is the tell: sparse attention became an economic fact.
+        with the dense model, and DeepSeek cut its API prices by more than half the same day, so the saving was
+        large enough to pass on.
         <a href="https://arxiv.org/abs/2606.19348">DeepSeek-V4 (2026)</a> reaches 1M tokens at roughly
         27% of the FLOPs (raw compute) and 10% of the KV cache of its predecessor.</p>
 
       <h3>Replace the Layer: Linear Attention and the SSM Lineage</h3>
 
-      <p><b>State-space models</b> (SSMs) drop softmax attention entirely, compressing the past into a
-        fixed-size state — <i>O(N)</i> time, <i>O(1)</i> inference memory (the "linear" in linear attention)
+      <p><b>Linear attention</b> and <b>state-space models</b> (SSMs) both drop the softmax and carry the past
+        in a fixed-size state — <i>O(N)</i> time, <i>O(1)</i> inference memory
         (<a href="https://arxiv.org/abs/2111.00396">S4</a> →
         <a href="https://arxiv.org/abs/2312.00752">Mamba</a> →
         <a href="https://arxiv.org/abs/2405.21060">Mamba-2</a>). The catch: pure SSMs are weaker at
@@ -203,26 +242,22 @@
         layer for everything else. MiniMax-01
         (<a href="https://arxiv.org/abs/2501.08313">January 2025</a>) took <i>lightning attention</i> — its linear-attention variant — to
         frontier scale, trained at 1M context; Kimi Linear
-        (<a href="https://arxiv.org/abs/2510.26692">October 2025</a>) reports a 3:1 hybrid <i>beating</i>
-        full attention with a 75% smaller cache; some stacks keep ~8% full-attention layers.</p>
+        (<a href="https://arxiv.org/abs/2510.26692">October 2025</a>) reports a hybrid with three linear layers
+        for every full-attention layer <i>beating</i> full attention with a cache up to 75% smaller; NVIDIA's
+        Nemotron-H (<a href="https://arxiv.org/abs/2504.03624">April 2025</a>) keeps attention in only ~8% of
+        its layers.</p>
 
       <h3>The Composition Question — and the Holdout That Converted</h3>
 
-      <p>"Sparse" and "linear" ended in the same place: a minority of full-attention layers doing precise
-        recall — the same shape as iRoPE. The honest holdout: MiniMax kept M2 dense and published why its
-        hybrids fell short on multi-hop reasoning at scale
+      <p>The linear hybrids settled on a minority of full-attention layers doing precise recall, the same
+        shape as iRoPE. The sparse line went further: DeepSeek-V4 has no full-attention layer at all, and
+        MiniMax-M3 keeps three of sixty.</p>
+
+      <p>MiniMax was the honest holdout. It kept M2 dense and published why its hybrids fell short on
+        multi-hop reasoning at scale
         (<a href="https://www.minimax.io/news/why-did-m2-end-up-as-a-full-attention-model">October
-        2025</a>), and converted seven months later — M3 ships at 1M context on its own block-sparse
-        mechanism (<a href="https://arxiv.org/abs/2606.13392">MSA, June 2026</a>). At a million tokens,
-        nobody is paying for dense attention in every layer anymore.</p>
-
-      <h3>Shard the Sequence</h3>
-
-      <p>However cheap each layer gets, a million-token sequence doesn't fit on one device:
-        <b>Ring Attention</b> (<a href="https://arxiv.org/abs/2310.01889">Liu et al., 2023</a>) streams
-        KV blocks around a ring of GPUs, the lineage behind Gemini 1.5's million-token training. At
-        serving time, PagedAttention (<a href="https://arxiv.org/abs/2309.06180">Kwon et al., 2023</a>)
-        cut KV-cache waste from 60–80% to under 4%.</p>
+        2025</a>), then converted seven months later: M3 ships at 1M context on its own block-sparse
+        mechanism (<a href="https://arxiv.org/abs/2606.13392">MSA, June 2026</a>).</p>
 
       <hr />
 
@@ -235,12 +270,14 @@
 
       <p>Llama 3 (<a href="https://arxiv.org/abs/2407.21783">Dubey et al., 2024</a>) is the canonical
         example. It trained on roughly 15T tokens at 8K, then added about 800B tokens ramping through six
-        stages from 8K to 128K, with the RoPE base raised to 500,000 — the dial that sets the rotation frequencies (the ω of the positional-encoding figures); a higher base means slower per-token rotation, so longer spans stay inside familiar angles. Each stage advanced only once two
+        stages from 8K to 128K. It had also set the RoPE base to 500,000 from the start, up from Llama 2's
+        10,000. The base sets the rotation speeds, the ω in Figures 3 and 5: a higher base turns each token
+        less, so long offsets stay within familiar angles. Each stage advanced only once two
         criteria were met: short-context benchmarks had recovered, <i>and</i> needle-in-a-haystack recall —
         plant a fact in a long document, ask for it back — had reached nearly 100% at the new length.
         DeepSeek-V3
         (<a href="https://arxiv.org/abs/2412.19437">2024</a>) did much the same with two 1,000-step YaRN
-        phases (4K → 32K → 128K) — YaRN is the RoPE-stretching method from the positional-encoding section — on top of 14.8T tokens of 4K pretraining, buying 128K of context for the
+        phases (4K → 32K → 128K) on top of 14.8T tokens of 4K pretraining, buying 128K of context for the
         cost of 2,000 extra steps.</p>
 
       <figure>
@@ -255,7 +292,8 @@
         <li><b>Long-data upsampling</b> — sampling long documents beyond their natural share: code repositories and books carry genuine long-range dependencies.
           Princeton's ProLong (<a href="https://arxiv.org/abs/2410.02660">Gao et al., 2024</a>) showed that
           the right data mix, trained on just 40B tokens, beat Llama-3.1-8B-Instruct's roughly 800B-token
-          long-context training on the HELMET benchmark.</li>
+          long-context training on the HELMET benchmark. It doesn't always pay: SmolLM3 found that
+          upsampling long code, books and web pages gave no further boost.</li>
         <li><b>Synthetic long-range tasks</b> — fill-in-the-middle, key and passage retrieval, and paragraph
           reordering inject the long-distance structure that natural text often lacks, a recipe used in
           Qwen2.5-1M (<a href="https://arxiv.org/abs/2501.15383">Qwen Team, 2025</a>).</li>
@@ -269,61 +307,38 @@
 
       <h2 id="s5">The Optimizer: Keeping a Bolt-On Second Training Run Alive</h2>
 
-      <p>An <b>optimizer</b> turns each batch's gradients into weight updates — AdamW
-        (<a href="https://arxiv.org/abs/1711.05101">Loshchilov &amp; Hutter, 2017</a>) is the default;
-        newer optimizers like Muon, adopted as MuonClip in
-        <a href="https://arxiv.org/abs/2507.20534">Kimi K2, 2025</a>, chase raw efficiency.
-        The <b>learning-rate schedule</b> is the plan for how big those updates are over the run:
-        large early, shrinking as the model settles. The learning rate is just the step size — drag
-        it below and watch the same eight downhill steps land in four different regimes.</p>
+      <p>An <b>optimizer</b> turns each batch's gradients into weight updates; AdamW
+        (<a href="https://arxiv.org/abs/1711.05101">Loshchilov &amp; Hutter, 2017</a>) is the default. The
+        learning rate is the size of each step, and the <b>learning-rate schedule</b> is the plan for how
+        that size changes over the run: large early, shrinking as the model settles. Drag the rate below and
+        watch the same eight downhill steps land in different regimes.</p>
 
       <figure>
-        <object type="image/svg+xml" data="../figures/fig-lr-primer.svg?v=1" role="img" aria-label="Interactive gradient-descent primer: a ball descends a one-dimensional loss bowl in eight discrete steps. A draggable slider sets the learning rate — the step size — moving between four regimes: too small (the ball crawls and never reaches the bottom), about right (it settles at the minimum), too large (it overshoots and bounces across the bowl), and way too large (each step lands higher and the ball leaves the bowl). A readout reports the current learning rate and regime." style="width:100%;height:auto;aspect-ratio:760/372;display:block;">Figure 12: interactive learning-rate primer (SVG).</object>
-        <figcaption><b>Figure 12 — The learning rate is a step size (interactive).</b> Gradient descent on a one-dimensional loss bowl: eight update steps from the same start. Too small a step crawls and never arrives; the right size settles at the minimum; too large overshoots and bounces across the bowl; larger still and each step lands <i>higher</i> — divergence. A schedule is nothing more than a plan for how this step size changes over the run.</figcaption>
+        <object type="image/svg+xml" data="../figures/fig-lr-primer.svg?v=2" role="img" aria-label="Interactive gradient-descent primer: a ball descends a one-dimensional loss bowl in eight discrete steps. A draggable slider sets the learning rate — the step size — moving between four regimes: too small (the ball crawls and never reaches the bottom), about right (it settles at the minimum), too large (it overshoots and bounces across the bowl), and way too large (each step lands higher and the ball leaves the bowl). A readout reports the current learning rate and regime." style="width:100%;height:auto;aspect-ratio:760/372;display:block;">Figure 12: interactive learning-rate primer (SVG).</object>
+        <figcaption><b>Figure 12 — The learning rate is a step size (interactive).</b> Gradient descent on a one-dimensional loss bowl: eight update steps from the same start. Too small a step crawls and never arrives; the right size settles at the minimum; too large overshoots and bounces across the bowl; larger still and each step lands <i>higher</i> — divergence.</figcaption>
       </figure>
 
-      <p>The GPT-3-era schedule was linear warmup plus a cosine decay — a curve whose horizon is
-        fixed at step zero. That is fine when training is one run with a known end.</p>
+      <p>The GPT-3-era schedule was linear warmup plus a cosine decay, a curve whose end is fixed at step
+        zero. That is fine when training is one run with a known end. A long-context phase is a second run
+        bolted onto a finished model, and by then a cosine schedule has nothing left to decay.</p>
 
-      <p>A long-context phase is exactly not that. It is a second training run bolted onto a
-        finished, expensive model, and longer sequences make it more fragile: attention logits — the
-        raw query–key scores fed into the softmax before they become attention weights — can
-        grow with sequence length, and a single loss spike partway through can corrupt the
-        investment.</p>
+      <p><b>Warmup-Stable-Decay</b> (WSD, <a href="https://arxiv.org/abs/2404.06395">Hu et al., 2024</a>) is
+        built for that: hold the rate on a plateau, and trigger the decay whenever the run turns out to end.
+        MiniCPM, the model it came with, restarted from its last plateau checkpoint to train its 128K
+        version.</p>
 
       <figure>
-        <img src="../figures/fig-opt-failure.svg" alt="Two identical long-context training runs: with z-loss and QK-norm the loss keeps falling; without them, attention logits explode mid-run and the loss spikes into scattered, unrecoverable territory." />
-        <figcaption><b>Figure 13 — What fragility looks like (schematic).</b> Two otherwise identical long-context runs. With logit-scale safeguards (z-loss, QK-norm) the loss keeps falling; without them, attention logits can explode mid-run — and a bolted-on phase has little budget left to recover.</figcaption>
+        <object type="image/svg+xml" data="../figures/fig-opt-mechanism.svg?v=3" role="img" aria-label="Interactive comparison of learning-rate schedules: a grey cosine curve whose horizon is fixed at step zero, and a teal Warmup-Stable-Decay curve holding a stable plateau with a draggable trigger point that sets where the decay begins. A readout reports the trigger as a percentage of the run." style="width:100%;height:auto;aspect-ratio:760/300;display:block;">Figure 13: cosine vs WSD learning-rate schedules (SVG).</object>
+        <figcaption><b>Figure 13 — Why WSD fits a bolt-on phase (interactive).</b> A cosine schedule (grey) commits to its horizon at step zero — by the end of pretraining it is spent. Warmup-Stable-Decay (teal) holds a stable plateau from which the decay can be triggered at any point. Drag the trigger to move where the decay begins.</figcaption>
       </figure>
 
-      <p>The schedule is the other casualty: by the end of pretraining, a cosine-scheduled model has
-        nothing left to decay.</p>
+      <p>WSD helps, but it isn't required. Llama 3 and DeepSeek-V3 both extended their context without it.</p>
 
-      <figure>
-        <object type="image/svg+xml" data="../figures/fig-opt-mechanism.svg?v=2" role="img" aria-label="Interactive comparison of learning-rate schedules: a grey cosine curve whose horizon is fixed at step zero, and a teal Warmup-Stable-Decay curve holding a stable plateau with a draggable trigger point that sets where the decay begins. A readout reports the trigger as a percentage of the run." style="width:100%;height:auto;aspect-ratio:760/300;display:block;">Figure 14: cosine vs WSD learning-rate schedules (SVG).</object>
-        <figcaption><b>Figure 14 — Why WSD fits a bolt-on phase (interactive).</b> A cosine schedule (grey) commits to its horizon at step zero — by the end of pretraining it is spent. Warmup-Stable-Decay (teal) holds a stable plateau from which the decay can be triggered at any point. Drag the trigger to move where the decay begins.</figcaption>
-      </figure>
-
-      <p>Three tools matter specifically because the sequences are long and the phase is bolted on:</p>
-
-      <ul>
-        <li><b>Warmup-Stable-Decay schedules</b> — WSD (<a href="https://arxiv.org/abs/2404.06395">Hu
-          et al., 2024</a>) is "horizon-free": hold the plateau, trigger the decay whenever the
-          long-context phase ends. A cosine-scheduled model has already spent its schedule.</li>
-        <li><b>z-loss and QK-norm</b> — a small penalty on the softmax normalizer (z-loss) and
-          normalizing queries and keys before attention (QK-norm) both head off logit explosion.
-          QK-norm matters more at long context, where one collapsed attention distribution loses
-          information across the whole sequence.</li>
-        <li><b>muP</b> — a parametrization (<a href="https://arxiv.org/abs/2203.03466">Yang et al.,
-          2022</a>) that keeps optimal hyperparameters stable as the model scales, so a multi-stage
-          context-extension curriculum doesn't need re-tuning at every stage.</li>
-      </ul>
-
-      <p>Together these are what make a staged context extension routine: the decay fires whenever
-        the phase ends (WSD), the logits survive the growth that long sequences bring (z-loss,
-        QK-norm), and the same hyperparameters carry across stages (muP). That is what lets a lab
-        bolt a 128K–256K training phase onto a finished model without re-tuning it — and without one
-        spike corrupting the investment.</p>
+      <p>Stability has a trade-off of its own. <b>QK-norm</b>, which normalizes queries and keys before the dot
+        product, keeps attention scores from blowing up during training; DeepSeek-V4 and MiniMax-M3 both use a
+        form of it. But <a href="https://arxiv.org/abs/2501.18795">Yang et al. (2025)</a> found it gave the
+        worst long-context scores of the three variants they trained. What keeps the run stable can cost some
+        of the range the run is meant to buy.</p>
 
       <hr />
 
@@ -335,72 +350,69 @@
         capacity was there; the <i>behavior</i> wasn't. Long-context ability isn't only built in
         pretraining — it can be suppressed, or unlocked, by what happens after. Through 2025 the field
         stopped treating that as a curiosity and started training the behavior in deliberately, and this
-        became the fastest-moving pillar of the five. First, fix where that "after" sits in the
-        pipeline — and how little data lives there.</p>
+        became the fastest-moving of the five changes. First, see where that "after" sits in the
+        pipeline, and how little data it uses.</p>
+
+      <div class="tw"><table>
+        <thead><tr><th>Stage</th><th>Trains on</th><th>Typical size</th><th>Learns</th></tr></thead>
+        <tbody>
+          <tr><td><b>Pretraining</b></td><td>Raw text</td><td>300B–36T tokens</td><td>To predict the next token</td></tr>
+          <tr><td><b>SFT</b> (supervised fine-tuning)</td><td>Curated demonstrations</td><td>13K–7M samples</td><td>To imitate</td></tr>
+          <tr><td><b>RL</b> (reinforcement learning)</td><td>Tasks with graded outcomes</td><td>Rarely disclosed</td><td>What works</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>The Gap Is Length, Not Volume</h3>
+
+      <p>Post-training data has grown faster than pretraining data and is still tiny next to it: Nemotron 3
+        Super's ~80B tokens of SFT are about 0.3% of its 25T-token pretraining.</p>
 
       <figure>
-        <img src="../figures/fig-posttrain-pipeline.svg?v=1" alt="The three-stage training pipeline as shrinking bars on a log data axis: pretraining on roughly 10^12 to 10^13 tokens of raw text learns to predict the next token; SFT on roughly 10^4 to 10^7 curated demonstrations learns to imitate; RL on roughly 10^3 to 10^4 tasks with graded outcomes learns what works." />
-        <figcaption><b>Figure 15 — The training pipeline, by data volume.</b> Pretraining learns to <i>predict the next token</i> from trillions of tokens of raw text; supervised fine-tuning (SFT) learns to <i>imitate</i> from curated demonstrations; reinforcement learning (RL) learns <i>what works</i> from tasks with graded outcomes. Bar length is data volume on a log scale — each stage runs on orders of magnitude less than the one before, and the unit of supervision shifts from tokens to demonstrations to tasks.</figcaption>
+        <object type="image/svg+xml" data="../figures/fig-data-growth.svg?v=2" role="img" aria-label="Two-panel log chart, 2020 to 2026. Top: pretraining corpora grow from GPT-3's 300 billion tokens through Chinchilla, Llama 2 and 3 to Qwen3's 36 trillion and DeepSeek-V4's 32–33 trillion — about 100 times in five years. Bottom: post-training sets grow from InstructGPT's 13 thousand prompts through Llama 2 and Tulu 3 to Nemotron 3's 7 million samples, with NVIDIA's released 33M-sample Llama-Nemotron set shown as a hollow square — still orders of magnitude below pretraining in tokens." style="width:100%;height:auto;aspect-ratio:760/412;display:block;">Figure 14: growth of pretraining vs post-training datasets (SVG).</object>
+        <figcaption><b>Figure 14 — Two data regimes, both growing, still orders of magnitude apart.</b> Top: pretraining tokens per model — GPT-3's 300B (<a href="https://arxiv.org/abs/2005.14165">2020</a>), Chinchilla's 1.4T (<a href="https://arxiv.org/abs/2203.15556">2022</a>), Llama 2's 2T (<a href="https://arxiv.org/abs/2307.09288">2023</a>), Llama 3's ~15T (<a href="https://arxiv.org/abs/2407.21783">2024</a>), Qwen3's 36T (<a href="https://arxiv.org/abs/2505.09388">2025</a>), DeepSeek-V4's 32–33T (<a href="https://arxiv.org/abs/2606.19348">2026</a>). Bottom: post-training samples — InstructGPT's ~13K SFT prompts (<a href="https://arxiv.org/abs/2203.02155">2022</a>), Llama 2's 27.5K (<a href="https://arxiv.org/abs/2307.09288">2023</a>), Tulu 3's ~940K (<a href="https://arxiv.org/abs/2411.15124">2024</a>), Nemotron 3 Super's 7M ≈ 80B tokens (<a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Super-Technical-Report.pdf">2026</a>); the hollow point is NVIDIA's released <a href="https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset">Llama-Nemotron set</a> (~33M samples, 2025). Hover the points for details.</figcaption>
       </figure>
 
-      <p>Why behavior lags capacity is visible in the training data. Pretraining corpora grew from
-        GPT-3's 300B tokens to Qwen3's 36T (<a href="https://arxiv.org/abs/2505.09388">Qwen Team,
-        2025</a>) — roughly 100× in five years. Post-training grew faster still — from InstructGPT's
-        ~13K prompts (<a href="https://arxiv.org/abs/2203.02155">Ouyang et al., 2022</a>) to Tulu 3's
-        ~940K samples (<a href="https://arxiv.org/abs/2411.15124">Lambert et al., 2024</a>) to the 7M in
-        Nemotron 3 (<a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Super-Technical-Report.pdf">NVIDIA,
-        2026</a>) — but it remains a rounding error next to pretraining: Nemotron 3 Super's ~80B tokens
-        of SFT amount to ~0.3% of its 25T-token pretraining.</p>
+      <p>Now look at length instead of volume. Getting the window is the easier half: DeepSeek-V4 pretrains at
+        1M directly (<a href="https://arxiv.org/abs/2606.19348">2026</a>), Nemotron 3 adds its 1M window with
+        a ~51B-token continued-pretraining phase, and Qwen2.5-1M gets from 256K to 1M with no training at all
+        (<a href="https://arxiv.org/abs/2501.15383">2025</a>). The data that trains <i>behavior</i> stops far
+        short of that. Qwen2.5-1M's own SFT tops out at 256K, and its RL pairs (a preferred and a rejected
+        response to one prompt) at 8,192 tokens, under 1% of the window it ships. QwenLong-L1.5 runs RL on
+        ~120K inputs, and a June 2026 recipe still caps RL at 64K, "leaving extension to longer context
+        lengths for future work"
+        (<a href="https://arxiv.org/abs/2606.18831">Beyond Reward Engineering, 2026</a>).</p>
 
       <figure>
-        <object type="image/svg+xml" data="../figures/fig-data-growth.svg?v=1" role="img" aria-label="Two-panel log chart, 2020 to 2026. Top: pretraining corpora grow from GPT-3's 300 billion tokens through Chinchilla, Llama 2 and 3 to Qwen3's 36 trillion and DeepSeek-V4's 32–33 trillion — about 100 times in five years. Bottom: post-training sets grow from InstructGPT's 13 thousand prompts through Llama 2 and Tulu 3 to Nemotron 3's 7 million samples, with NVIDIA's released 33M-sample Llama-Nemotron set shown as a hollow square — still orders of magnitude below pretraining in tokens." style="width:100%;height:auto;aspect-ratio:760/412;display:block;">Figure 16: growth of pretraining vs post-training datasets (SVG).</object>
-        <figcaption><b>Figure 16 — Two data regimes, both growing, still orders of magnitude apart.</b> Top: pretraining tokens per model — GPT-3's 300B (<a href="https://arxiv.org/abs/2005.14165">2020</a>), Chinchilla's 1.4T (<a href="https://arxiv.org/abs/2203.15556">2022</a>), Llama 2's 2T (<a href="https://arxiv.org/abs/2307.09288">2023</a>), Llama 3's ~15T (<a href="https://arxiv.org/abs/2407.21783">2024</a>), Qwen3's 36T (<a href="https://arxiv.org/abs/2505.09388">2025</a>), DeepSeek-V4's 32–33T (<a href="https://arxiv.org/abs/2606.19348">2026</a>). Bottom: post-training samples — InstructGPT's ~13K SFT prompts (<a href="https://arxiv.org/abs/2203.02155">2022</a>), Llama 2's 27.5K (<a href="https://arxiv.org/abs/2307.09288">2023</a>), Tulu 3's ~940K (<a href="https://arxiv.org/abs/2411.15124">2024</a>), Nemotron 3 Super's 7M ≈ 80B tokens (<a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Super-Technical-Report.pdf">2026</a>); the hollow point is NVIDIA's released <a href="https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset">Llama-Nemotron set</a> (~33M samples, 2025). Hover the points for details.</figcaption>
+        <object type="image/svg+xml" data="../figures/fig-length-gap.svg?v=2" role="img" aria-label="Dumbbell chart, one row per model from late 2024 to mid 2026, log token axis. Filled markers: the longest sample in each model's post-training data (squares SFT, circles RL). Hollow circles: the context the model ships or handles. Post-training data stops between 4K and 512K while the windows run from 128K to 10 million tokens; Qwen2.5-1M ran RL on 8K samples against a 1M window. The last row marks DeepSeek-V4, whose RL infrastructure targets million-token sequences with data lengths unpublished." style="width:100%;height:auto;aspect-ratio:760/470;display:block;">Figure 15: the training-length gap between shipped windows and post-training data (SVG).</object>
+        <figcaption><b>Figure 15 — The training-length gap.</b> The longest sample in each model's post-training data (filled: squares SFT, circles RL) against the context it ships or handles (hollow), log scale. Tulu 3 runs SFT at 4,096 tokens (<a href="https://arxiv.org/abs/2411.15124">2024</a>); Qwen2.5-1M's RL pairs stop at 8,192 against a 1M window (<a href="https://arxiv.org/abs/2501.15383">2025</a>); UltraLong fine-tunes on sub-8K data for a 4M window (<a href="https://arxiv.org/abs/2504.06214">2025</a>); Llama 4 Scout post-trains at 256K for a 10M window (<a href="https://ai.meta.com/blog/llama-4-multimodal-intelligence/">2025</a>); QwenLong-L1.5's RL caps at ~120K, reaching 4M+ only through its memory agent — a learned summarize-as-you-go loop (<a href="https://arxiv.org/abs/2512.12967">2025</a>); Nemotron 3 Super's 512K SFT samples are synthetic concatenations of shorter documents (<a href="https://arxiv.org/html/2604.12374v1">2026</a>); DeepSeek-V4 built RL infrastructure for million-token sequences but publishes no data lengths (<a href="https://arxiv.org/abs/2606.19348">2026</a>). Hover the markers for details.</figcaption>
       </figure>
 
-      <p>Put lengths on that picture and it becomes the open bottleneck of mid-2026. The window side is
-        nearly free now: DeepSeek-V4 pretrains at 1M natively
-        (<a href="https://arxiv.org/abs/2606.19348">2026</a>), Nemotron 3 buys its 1M window with a
-        34B-token continued-pretraining phase, and Qwen2.5-1M gets from 256K to 1M with no training at
-        all (<a href="https://arxiv.org/abs/2501.15383">Qwen Team, 2025</a>). The data that trains
-        <i>behavior</i> stops far short of that. Qwen2.5-1M's own SFT tops out at 256K and its RL pairs (prompt-and-response training examples) at 8,192 tokens — under 1% of the window it ships; the strongest published long-context RL,
-        QwenLong-L1.5, trains at ~120K inputs; and a June 2026 recipe still caps RL at 64K, "leaving
-        extension to longer context lengths for future work"
-        (<a href="https://arxiv.org/abs/2606.18831">Beyond Reward Engineering, 2026</a>). The blockers
-        are structural: past ~32K tokens human annotators can no longer reliably write or verify the
-        tasks (<a href="https://arxiv.org/abs/2512.12967">QwenLong-L1.5, 2025</a>), so long training
-        data is synthesized — and the tooling strains too, with verl, a widely used open-source RL trainer, still listing ≥128K RL on its 2026 roadmap (<a href="https://github.com/verl-project/verl/issues/5836">verl, 2026</a>) and the
-        first published RL stack built for million-token sequences arriving only with DeepSeek-V4, its
-        data lengths undisclosed.</p>
+      <p>One reason is that past ~32K tokens, human annotators can no longer reliably write or check the tasks
+        (<a href="https://arxiv.org/abs/2512.12967">QwenLong-L1.5, 2025</a>), so long training data has to be
+        synthesized. How much the gap matters is contested, though: Qwen2.5-1M and ProLong both report that
+        short post-training data generalizes to long inputs.</p>
 
-      <figure>
-        <object type="image/svg+xml" data="../figures/fig-length-gap.svg?v=1" role="img" aria-label="Dumbbell chart, one row per model from late 2024 to mid 2026, log token axis. Filled markers: the longest sample in each model's post-training data (squares SFT, circles RL). Hollow circles: the context the model ships or handles. Post-training data stops between 4K and 512K while the windows above it grew from 128K to 1–10 million tokens; Qwen2.5-1M ran RL on 8K samples against a 1M window. The last row marks DeepSeek-V4, whose RL infrastructure targets million-token sequences with data lengths unpublished." style="width:100%;height:auto;aspect-ratio:760/470;display:block;">Figure 17: the training-length gap between shipped windows and post-training data (SVG).</object>
-        <figcaption><b>Figure 17 — The training-length gap.</b> The longest sample in each model's post-training data (filled: squares SFT, circles RL) against the context it ships or handles (hollow), log scale. Tulu 3 runs SFT at 4,096 tokens (<a href="https://arxiv.org/abs/2411.15124">2024</a>); Qwen2.5-1M's RL pairs stop at 8,192 against a 1M window (<a href="https://arxiv.org/abs/2501.15383">2025</a>); UltraLong fine-tunes on sub-8K data for a 4M window (<a href="https://arxiv.org/abs/2504.06214">2025</a>); Llama 4 Scout post-trains at 256K for a 10M window (<a href="https://ai.meta.com/blog/llama-4-multimodal-intelligence/">2025</a>); QwenLong-L1.5's RL caps at ~120K, reaching 4M+ only through its memory agent — a learned summarize-as-you-go loop (<a href="https://arxiv.org/abs/2512.12967">2025</a>); Nemotron 3 Super's 512K SFT samples are synthetic concatenations of shorter documents (<a href="https://arxiv.org/html/2604.12374v1">2026</a>); DeepSeek-V4 built RL infrastructure for million-token sequences but publishes no data lengths (<a href="https://arxiv.org/abs/2606.19348">2026</a>). Hover the markers for details.</figcaption>
-      </figure>
+      <h3>Close the Gap, or Route Around It</h3>
 
-      <p>The direct line of attack is reinforcement learning on long-context reasoning. QwenLong-L1
+      <p>The direct line of attack is reinforcement learning on long inputs. QwenLong-L1
         (<a href="https://arxiv.org/abs/2505.17667">May 2025</a>) formalized it — RL with progressively
         scaled context lengths — and its 32B model matched Claude-3.7-Sonnet-Thinking on long-document QA.
-        At the frontier this is already routine practice: MiniMax-M1
-        (<a href="https://arxiv.org/abs/2506.13585">June 2025</a>), whose lightning-attention backbone
-        natively supports a 1M-token context, was trained with large-scale RL — though even there, what
-        the RL scaled was the output budget, staged from 40K to 80K tokens, not the million-token
-        input.</p>
+        MiniMax-M1 (<a href="https://arxiv.org/abs/2506.13585">June 2025</a>) shows how far there is to go:
+        its backbone supports 1M tokens and it was trained with large-scale RL, but what the RL scaled was
+        the output, from 40K to 80K tokens, not the million-token input.</p>
 
       <p>The stranger line routes <i>around</i> the data gap instead of closing it: treat <b>memory
         itself as a trainable behavior</b>, so the window RL has to pay for stays small.
         MemAgent (<a href="https://arxiv.org/abs/2507.02259">July 2025</a>) used RL to teach a model with
         an 8K window to maintain a rolling token memory — and it then answered questions over 3.5M-token
-        documents with under 5% degradation, reaching far past its architectural window. Memory-as-Action
+        documents with under 10% degradation, reaching far past its architectural window. Memory-as-Action
         (<a href="https://arxiv.org/abs/2510.12635">October 2025</a>) goes further and puts editing one's
         own context directly into the set of actions RL can choose from, so context curation is itself a learned behavior.
-        QwenLong-L1.5 — the ~120K-input recipe from above — fused the two threads, long-context RL plus
-        a memory-agent framework in one post-training recipe, and reports long-context reasoning at
-        1M–4M+ tokens competitive with the strongest closed models. By mid-2026
-        the motivation is stated outright: long-context skill is the bottleneck on long-horizon agent
-        benchmarks, and it is attacked with curated RL data
-        (<a href="https://arxiv.org/abs/2606.18831">Beyond Reward Engineering, 2026</a>).</p>
+        QwenLong-L1.5 combines the two threads. Up to 128K tokens it reports results comparable to GPT-5
+        and Gemini 2.5 Pro. At 1M its memory agent beats other agent methods but still trails Gemini 2.5 Pro,
+        20.7 to 53.1 on CorpusQA.</p>
 
-      <p>The division of labor across the pillars is now clean: architecture gives the model a window it
+      <p>The division of labor is now clear: architecture gives the model a window it
         can afford, the pretraining curriculum gives it the representation of length, and post-training
         decides whether it actually works the window. Which raises the obvious question — how would you
         tell?</p>
@@ -418,68 +430,41 @@
 
       <p>Then the needle stopped discriminating. Gemini 1.5 reported better than 99.7% recall at 1M tokens
         (<a href="https://arxiv.org/abs/2403.05530">Gemini Team, 2024</a>); GPT-4.1 reported 100% to 1M.
-        The tell is what OpenAI shipped <i>alongside</i> that claim: two harder in-house evals,
-        <a href="https://openai.com/index/gpt-4-1/">OpenAI-MRCR and Graphwalks (April 2025)</a> — because
+        But OpenAI shipped two harder in-house evals alongside that claim,
+        <a href="https://openai.com/index/gpt-4-1/">MRCR (pick the right one of several near-identical
+        passages) and Graphwalks (follow links through a graph written into the prompt)</a>, because
         the same model that never misses one needle scored only ~57% when asked to distinguish two of them
-        at 128K. When a lab's own release notes retire a benchmark, it's saturated. Click through the task
-        types below to watch the same advertised window shrink.</p>
-
-      <figure>
-        <object type="image/svg+xml" data="../figures/fig-effective-context.svg?v=1" role="img" aria-label="Interactive schematic of advertised versus effective context: a quality curve over input length from 1K to 1M tokens on a log axis, with the advertised 1M window marked. Three buttons switch the task — single needle stays near 100% all the way (saturated); multi-needle, MRCR-class, holds then falls hard, around 57% by 128K; reasoning over the context, NoLiMa-class, falls earliest, below half of baseline by 32K. Where the curve crosses a dashed 'still works' threshold is the effective context." style="width:100%;height:auto;aspect-ratio:760/370;display:block;">Figure 18: advertised vs effective context, interactive (SVG).</object>
-        <figcaption><b>Figure 18 — Advertised vs effective context (interactive, schematic).</b> The same 1M window graded on three tasks — curves are schematic; only the marked anchor points come from the results in this section. Where the curve crosses the "still works" threshold is the <i>effective context</i>: at the advertised window for a single needle, far short of it once the task hardens. Click a task type.</figcaption>
-      </figure>
+        at 128K. When a lab
+        scores 100% on a test and ships two harder ones the same day, the old test has stopped separating
+        models.</p>
 
       <p>What replaced it is the concept this section is really about: <b>effective context</b> — the
         length at which a model still <i>works</i>, as opposed to the length it accepts. RULER
         (<a href="https://arxiv.org/abs/2404.06654">Hsieh et al., 2024</a>) measured the gap first with
         controlled synthetic tasks: models claiming 128K or 1M windows routinely hold their short-context
         quality only to 32K or 64K. NoLiMa (<a href="https://arxiv.org/abs/2502.05167">Modarressi et al.,
-        ICML 2025</a>) made the test unriggable by removing lexical overlap (shared words between question
+        ICML 2025</a>) made the test much harder to shortcut by removing lexical overlap (shared words between question
         and needle) — forcing actual semantic bridging — and most models claiming 128K+ fell below half their
         short-context baseline by 32K. Chroma's Context Rot report
         (<a href="https://www.trychroma.com/research/context-rot">July 2025</a>) showed 18 frontier models,
         1M-class included, degrading non-uniformly with input length even on trivially simple tasks. And
         the cleanest result of all (<a href="https://arxiv.org/abs/2510.05381">Du et al., 2025</a>):
         performance drops as inputs grow <i>even when the extra tokens are irrelevant padding and
-        retrieval is verified perfect</i>. Retrieval is solved; reasoning at length is not.</p>
+        retrieval is verified perfect</i>. Finding one planted fact is solved. Almost
+        anything harder still degrades with length. Click through the task types: the advertised window stays
+        at 1M while the effective one shrinks.</p>
+
+      <figure>
+        <object type="image/svg+xml" data="../figures/fig-effective-context.svg?v=2" role="img" aria-label="Interactive schematic of advertised versus effective context: a quality curve over input length from 1K to 1M tokens on a log axis, with the advertised 1M window marked. Three buttons switch the task — single needle stays near 100% all the way (saturated); multi-needle, MRCR-class, holds then falls hard, around 57% by 128K; reasoning over the context, NoLiMa-class, falls earliest, below half of baseline by 32K. Where the curve crosses a dashed 'still works' threshold is the effective context." style="width:100%;height:auto;aspect-ratio:760/370;display:block;">Figure 16: advertised vs effective context, interactive (SVG).</object>
+        <figcaption><b>Figure 16 — Advertised vs effective context (interactive, schematic).</b> The same 1M window graded on three tasks — curves are schematic; only the marked anchor points come from the results in this section. Where the curve crosses the "still works" threshold is the <i>effective context</i>: at the advertised window for a single needle, far short of it once the task hardens. Click a task type.</figcaption>
+      </figure>
 
       <p>So evaluation graduated from gating training stages to defining what "1M context" even means.
         LongBench v2 (<a href="https://arxiv.org/abs/2412.15204">Bai et al., 2024</a>) tests deep
-        reasoning over contexts up to 2M words, where the best model answering directly (no extended step-by-step reasoning) scored only ~50% at release; agentic
-        long-context benchmarks arrived in 2026 to test dynamic synthesis over tool outputs rather than
-        static retrieval. The flagship comparisons now happen on MRCR-class (multi-needle) scores at 1M, where the
-        spread between models is wide and the numbers are nowhere near saturated. Read a spec sheet
+        reasoning over contexts up to 2M words, where the best model answering directly (no extended step-by-step reasoning) scored only ~50% at release. Read a spec sheet
         accordingly: the advertised window tells you what the model accepts; only the effective-context
-        evals tell you what it can do there.</p>
-
-      <hr />
-
-      <h2 id="s8">The Modern 1M Recipe, Assembled</h2>
-
-      <p>Put it all together and a 2026-era long-context model looks roughly like this:</p>
-
-      <table>
-        <thead><tr><th>Layer</th><th>GPT-3 (2020)</th><th>1M-context model (2025–26)</th></tr></thead>
-        <tbody>
-          <tr><td>Positional encoding</td><td>Learned absolute (cap 2,048)</td><td>RoPE + YaRN/LongRoPE, or iRoPE+NoPE</td></tr>
-          <tr><td>Attention heads</td><td>Full MHA</td><td>GQA or MLA (+ KV quantization)</td></tr>
-          <tr><td>Attention algorithm</td><td>Dense O(N²)</td><td>FlashAttention-3; trainable sparsity (NSA → DSA, MSA)</td></tr>
-          <tr><td>Attention composition</td><td>Every layer full attention</td><td>1 full-attention layer per 3–12 sparse / linear / sliding-window layers</td></tr>
-          <tr><td>Architecture</td><td>Dense Transformer</td><td>Mixture-of-Experts (MoE), often SSM/linear hybrids</td></tr>
-          <tr><td>Pretraining</td><td>Single length, 2K</td><td>Multi-stage curriculum to 128K–256K + synthetic data</td></tr>
-          <tr><td>Post-training</td><td>— (base model)</td><td>Long-context RL + learned memory (QwenLong-L1.5, MemAgent)</td></tr>
-          <tr><td>Systems</td><td>Data parallel</td><td>+ Context parallel / ring attention (one sequence split across GPUs), paged &amp; disaggregated KV serving</td></tr>
-          <tr><td>Optimizer</td><td>Adam + cosine</td><td>AdamW/Muon + WSD, z-loss, QK-norm, muP</td></tr>
-          <tr><td>Evaluation</td><td>Perplexity (next-token prediction quality)</td><td>Effective-context evals (MRCR, NoLiMa, RULER); needle-in-a-haystack (NIAH) as entry ticket</td></tr>
-        </tbody>
-      </table>
-
-      <p>No single breakthrough took us from 2K to a million. RoPE removed the hard ceiling; FlashAttention
-        made the quadratic survivable; GQA and MLA shrank the cache; trained sparsity and linear hybrids
-        made full attention a minority layer; the curriculum taught models the length; RL taught them to
-        use it; and ring attention spread it across the cluster. The "1M context window" on a spec sheet is
-        the visible tip of half a decade of work spread across the entire stack. Which leaves the question
-        the spec sheet can't answer: what is all of this <i>for</i>?</p>
+        evals tell you what it can do there. Which leaves the question no spec sheet answers: what is all of
+        this <i>for</i>?</p>
 
       <hr />
 
@@ -489,50 +474,66 @@
         feature. For an agent, context is <b>working memory</b>: every file it reads, every tool result,
         every intermediate decision either lives in the window or is gone. Anthropic's engineering
         guidance (<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">2025</a>)
-        calls context a finite "attention budget" that every token of a session spends down — which makes
-        the window size a direct bound on how much state an agent can carry through a task, and long
-        horizons the reason all of the machinery above exists. The labs frame it exactly this way:
-        Anthropic's 1M announcement (<a href="https://claude.com/blog/1m-context">August 2025</a>)
+        calls context a finite "attention budget" that every token of a session spends down, so the window
+        sets how much an agent can hold at once without outside memory. Its 1M announcement (<a href="https://claude.com/blog/1m-context">August 2025</a>)
         leads not with book-length documents but with 75,000-line codebases and agents that "maintain
-        coherence across hundreds of tool calls." The purest demonstration of raw window value is
-        many-shot in-context learning (<a href="https://arxiv.org/abs/2404.11018">Agarwal et al., 2024</a>):
-        with hundreds to thousands of examples in context, in-context learning starts to rival
-        fine-tuning.</p>
+        coherence across hundreds of tool calls."</p>
 
       <figure>
         <img src="../figures/fig-agent-window.svg?v=1" alt="Schematic of an agent's context window as working memory: a horizontal 1M-token bar fills left to right with instructions, files read, tool results, and decisions; a thin red slice deep in the middle marks the requirement stated hundreds of tool calls ago, a write head near the right edge marks where new tokens append, and a dashed arrow notes that dropping the slice silently means every action downstream inherits the error." />
-        <figcaption><b>Figure 19 — Context as an agent's working memory (schematic).</b> A session fills the window left to right — instructions, files read, tool results, decisions, more tool results — while new tokens append at the write head. The requirement buried mid-window is one thin slice; drop it silently and every action written after it inherits the error.</figcaption>
+        <figcaption><b>Figure 17 — Context as an agent's working memory (schematic).</b> A session fills the window left to right — instructions, files read, tool results, decisions, more tool results — while new tokens append at the write head. The requirement buried mid-window is one thin slice; drop it silently and every action written after it inherits the error.</figcaption>
       </figure>
 
-      <p>And the demand curve is measurable. METR's time-horizon studies
+      <p>The growth in task length is measurable. METR's time-horizon studies
         (<a href="https://arxiv.org/abs/2503.14499">Kwa et al., 2025</a>) find that the length of task an
         agent can complete at 50% reliability has doubled roughly every seven months for six years — faster
-        on recent models — with the best agents now handling tasks that take humans on the order of five
-        hours. Longer tasks are harsher on state: success decays roughly exponentially with task length,
+        on recent models — and by mid-2026 the best agents reach roughly 12 hours or more, near the limit
+        of what the test suite can measure (<a href="https://metr.org/time-horizons/">METR</a>). Longer tasks are harsher on state: success decays roughly exponentially with task length,
         as if each step carries a constant hazard of fatal error
         (<a href="https://arxiv.org/abs/2505.05115">Ord, 2025</a>). That compounding is why the evaluation
         section is the one that matters most here. An agent's constraints sit in the <i>middle</i> of its
         window — the requirement stated four hundred tool calls ago — and a model that silently drops a
-        mid-context fact doesn't get one answer wrong, it corrupts every action downstream. For agents,
-        effective context isn't a benchmark nuance; it is the spec.</p>
+        mid-context fact can get every action after it wrong. For an agent, the effective
+        window is the spec.</p>
 
-      <p>Two honest caveats complete the picture. First, economics: an agent re-sends a nearly identical
-        million-token prefix every turn, and that is affordable only because prefix caching — the API
-        re-uses the unchanged start of the prompt instead of recomputing it — discounts cached tokens by
-        90%+ across the major APIs; the serving layer, not the model, is what makes
-        million-token agents viable products. Second, the big window did not retire the memory layer above
-        the model — it became its substrate. Compaction — auto-summarizing older context to reclaim window space — and memory tools shipped as API primitives in 2025;
-        systems like MemGPT's descendants and the RL-trained memory agents of the post-training section manage
-        what enters the window rather than assuming everything fits; and recursive approaches
-        (<a href="https://arxiv.org/abs/2512.24601">Zhang et al., 2025</a>) already handle inputs a
-        hundred times past any window by decomposing them. A million tokens is not where context
-        management ends — it is the unit the management layer now works in.</p>
+      <p>Two honest caveats. First, economics: an agent re-sends a nearly identical million-token prefix every
+        turn. It can afford to because of prefix caching: the API reuses the unchanged start of the prompt
+        instead of recomputing it, and charges far less for it. Second, agents still need a memory layer above
+        the window. Compaction (auto-summarizing older context to reclaim space) and memory tools shipped as
+        API features in 2025; the RL-trained memory agents of the post-training section decide what enters the
+        window instead of assuming everything fits; and recursive approaches
+        (<a href="https://arxiv.org/abs/2512.24601">Zhang et al., 2025</a>) already handle inputs a hundred
+        times past the window by decomposing them.</p>
 
-      <p>The same logic that got us here — cheaper attention, smaller caches, better length
-        generalization, and now post-training that teaches the model to work its window — is what will
-        push the next jump, whether that turns out to be 100M tokens of attention or something that isn't
-        attention at all. What's new is that the demand side is no longer speculative: the task-length
-        curve doubles every few months, and it will keep asking.</p>
+      <hr />
+
+      <h2 id="s8">The Modern 1M Recipe, Assembled</h2>
+
+      <p>Put it all together and a 2026-era long-context model looks roughly like this:</p>
+
+      <div class="tw"><table>
+        <thead><tr><th>Part of the stack</th><th>GPT-3 (2020)</th><th>1M-context model (2025–26)</th></tr></thead>
+        <tbody>
+          <tr><td>Positional encoding</td><td>Learned absolute (cap 2,048)</td><td>RoPE + YaRN, or iRoPE (RoPE + NoPE layers)</td></tr>
+          <tr><td>Attention heads</td><td>Full MHA</td><td>GQA or MLA (+ KV quantization)</td></tr>
+          <tr><td>Attention algorithm</td><td>O(N²) in the dense layers</td><td>FlashAttention-3; trainable sparsity (NSA → DSA, MSA)</td></tr>
+          <tr><td>Attention composition</td><td>Dense and locally banded sparse layers, alternating</td><td>Linear hybrids: 1 full-attention layer per 3–12; sparse models: few or none</td></tr>
+          <tr><td>Pretraining</td><td>Single length, 2K</td><td>Multi-stage curriculum to 128K–1M + synthetic data</td></tr>
+          <tr><td>Post-training</td><td>— (base model)</td><td>Long-context RL + learned memory (QwenLong-L1.5, MemAgent)</td></tr>
+          <tr><td>Systems</td><td>Model parallel (within matrix multiplies and across layers)</td><td>+ Ring attention (one sequence split across GPUs), paged KV serving</td></tr>
+          <tr><td>Optimizer</td><td>Adam + cosine</td><td>AdamW or Muon; WSD where the run's end is open</td></tr>
+          <tr><td>Evaluation</td><td>Few-shot task accuracy</td><td>Effective-context evals (MRCR, NoLiMa, RULER); needle-in-a-haystack (NIAH) as entry ticket</td></tr>
+        </tbody>
+      </table></div>
+
+      <p>No single breakthrough took us from 2K to a million. RoPE removed the hard limit of a learned position
+        table; GQA and MLA shrank the cache; FlashAttention made the quadratic cheaper to run; sharding spread
+        it across the cluster; sparse attention and linear hybrids stopped computing most of it; the
+        curriculum taught models the length; and RL has started teaching them to use it.</p>
+
+      <p>The next jump will come from the same places. Whether that turns out to be 100M tokens of attention or
+        something that isn't attention at all, read the number the same way: the advertised window is what the
+        model accepts, and the effective window is what it can use.</p>
 
       <hr />
 
@@ -544,14 +545,14 @@
         <li>Su et al., <a href="https://arxiv.org/abs/2104.09864">RoFormer: Rotary Position Embedding</a> (2021); Press et al., <a href="https://arxiv.org/abs/2108.12409">ALiBi</a> (2021); Kazemnejad et al., <a href="https://arxiv.org/abs/2305.19466">The Impact of Positional Encoding on Length Generalization (NoPE)</a> (2023); Yang et al., <a href="https://arxiv.org/abs/2501.18795">RoPE to NoPE and Back Again: A New Hybrid Attention Strategy</a> (2025).</li>
         <li>Meta, <a href="https://huggingface.co/blog/llama4-release">Llama 4 (iRoPE)</a> (2025); Hugging Face, <a href="https://huggingface.co/blog/smollm3">SmolLM3</a> (2025) — fully-open RoPE+NoPE long-context recipe.</li>
         <li>Chen et al., <a href="https://arxiv.org/abs/2306.15595">Extending Context Window via Positional Interpolation</a> (2023); Peng et al., <a href="https://arxiv.org/abs/2309.00071">YaRN</a> (2023, ICLR 2024); Ding et al., <a href="https://arxiv.org/abs/2402.13753">LongRoPE</a> (2024); Xiong et al., <a href="https://arxiv.org/abs/2309.16039">Effective Long-Context Scaling (ABF)</a> (2023).</li>
-        <li>Shazeer, <a href="https://arxiv.org/abs/1911.02150">Fast Transformer Decoding (MQA)</a> (2019); Ainslie et al., <a href="https://arxiv.org/abs/2305.13245">GQA</a> (2023); DeepSeek-AI, <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2 (MLA)</a> (2024), <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a> (2024).</li>
+        <li>Shazeer, <a href="https://arxiv.org/abs/1911.02150">Fast Transformer Decoding (MQA)</a> (2019); Ainslie et al., <a href="https://arxiv.org/abs/2305.13245">GQA</a> (2023); DeepSeek-AI, <a href="https://arxiv.org/abs/2405.04434">DeepSeek-V2 (MLA)</a> (2024), <a href="https://arxiv.org/abs/2412.19437">DeepSeek-V3</a> (2024); Liu et al., <a href="https://arxiv.org/abs/2402.02750">KIVI</a> (2024); Hooper et al., <a href="https://arxiv.org/abs/2401.18079">KVQuant</a> (2024).</li>
         <li>Dao et al., <a href="https://arxiv.org/abs/2205.14135">FlashAttention</a> (2022), <a href="https://arxiv.org/abs/2307.08691">FlashAttention-2</a> (2023); Shah et al., <a href="https://arxiv.org/abs/2407.08608">FlashAttention-3</a> (2024).</li>
         <li>Sparse attention — fixed patterns: Child et al., <a href="https://arxiv.org/abs/1904.10509">Sparse Transformers</a> (2019); Beltagy et al., <a href="https://arxiv.org/abs/2004.05150">Longformer</a> (2020); Zaheer et al., <a href="https://arxiv.org/abs/2007.14062">BigBird</a> (2020); Xiao et al., <a href="https://arxiv.org/abs/2309.17453">StreamingLLM</a> (2023); Jiang et al., <a href="https://arxiv.org/abs/2310.06825">Mistral 7B</a> (2023).</li>
         <li>Sparse attention — trainable: Yuan et al., <a href="https://arxiv.org/abs/2502.11089">Native Sparse Attention</a> (DeepSeek, 2025); Lu et al., <a href="https://arxiv.org/abs/2502.13189">MoBA: Mixture of Block Attention</a> (Moonshot, 2025); DeepSeek-AI, <a href="https://api-docs.deepseek.com/news/news250929">DeepSeek-V3.2-Exp / DSA</a> (2025) and <a href="https://arxiv.org/abs/2606.19348">DeepSeek-V4</a> (2026); MiniMax, <a href="https://arxiv.org/abs/2606.13392">MiniMax M3 / MSA</a> (2026).</li>
-        <li>Linear &amp; hybrid: Gu et al., <a href="https://arxiv.org/abs/2111.00396">S4</a> (2021); Gu &amp; Dao, <a href="https://arxiv.org/abs/2312.00752">Mamba</a> (2023); Dao &amp; Gu, <a href="https://arxiv.org/abs/2405.21060">Mamba-2 / SSD</a> (2024); Lieber et al., <a href="https://arxiv.org/abs/2403.19887">Jamba</a> (2024); Ren et al., <a href="https://arxiv.org/abs/2406.07522">Samba</a> (2024); MiniMax, <a href="https://arxiv.org/abs/2501.08313">MiniMax-01 (lightning attention)</a> (2025) and <a href="https://www.minimax.io/news/why-did-m2-end-up-as-a-full-attention-model">the M2 full-attention essay</a> (2025); Gemma Team, <a href="https://arxiv.org/abs/2503.19786">Gemma 3</a> (2025); Moonshot, <a href="https://arxiv.org/abs/2510.26692">Kimi Linear</a> (2025).</li>
+        <li>Linear &amp; hybrid: Gu et al., <a href="https://arxiv.org/abs/2111.00396">S4</a> (2021); Gu &amp; Dao, <a href="https://arxiv.org/abs/2312.00752">Mamba</a> (2023); Dao &amp; Gu, <a href="https://arxiv.org/abs/2405.21060">Mamba-2 / SSD</a> (2024); NVIDIA, <a href="https://arxiv.org/abs/2504.03624">Nemotron-H</a> (2025); Lieber et al., <a href="https://arxiv.org/abs/2403.19887">Jamba</a> (2024); Ren et al., <a href="https://arxiv.org/abs/2406.07522">Samba</a> (2024); MiniMax, <a href="https://arxiv.org/abs/2501.08313">MiniMax-01 (lightning attention)</a> (2025) and <a href="https://www.minimax.io/news/why-did-m2-end-up-as-a-full-attention-model">the M2 full-attention essay</a> (2025); Gemma Team, <a href="https://arxiv.org/abs/2503.19786">Gemma 3</a> (2025); Moonshot, <a href="https://arxiv.org/abs/2510.26692">Kimi Linear</a> (2025).</li>
         <li>Training data: Dubey et al., <a href="https://arxiv.org/abs/2407.21783">The Llama 3 Herd of Models</a> (2024); Gao et al., <a href="https://arxiv.org/abs/2410.02660">ProLong</a> (2024); Qwen Team, <a href="https://arxiv.org/abs/2501.15383">Qwen2.5-1M</a> (2025); Hoffmann et al., <a href="https://arxiv.org/abs/2203.15556">Chinchilla</a> (2022); Touvron et al., <a href="https://arxiv.org/abs/2307.09288">Llama 2</a> (2023); Qwen Team, <a href="https://arxiv.org/abs/2505.09388">Qwen3</a> (2025).</li>
         <li>Systems: Liu et al., <a href="https://arxiv.org/abs/2310.01889">Ring Attention</a> (2023); Korthikanti et al., <a href="https://arxiv.org/abs/2205.05198">Sequence Parallelism</a> (2022); Kwon et al., <a href="https://arxiv.org/abs/2309.06180">PagedAttention / vLLM</a> (2023); Qin et al., <a href="https://arxiv.org/abs/2407.00079">Mooncake</a> (FAST'25).</li>
-        <li>Optimizer: Loshchilov &amp; Hutter, <a href="https://arxiv.org/abs/1711.05101">AdamW</a> (2017); Yang et al., <a href="https://arxiv.org/abs/2203.03466">Tensor Programs V (muP)</a> (2022); Hu et al., <a href="https://arxiv.org/abs/2404.06395">MiniCPM (WSD)</a> (2024); Kimi Team, <a href="https://arxiv.org/abs/2507.20534">Kimi K2 (MuonClip)</a> (2025).</li>
+        <li>Optimizer: Loshchilov &amp; Hutter, <a href="https://arxiv.org/abs/1711.05101">AdamW</a> (2017); Hu et al., <a href="https://arxiv.org/abs/2404.06395">MiniCPM (WSD)</a> (2024); Kimi Team, <a href="https://arxiv.org/abs/2507.20534">Kimi K2 (MuonClip)</a> (2025).</li>
         <li>Post-training: Wan et al., <a href="https://arxiv.org/abs/2505.17667">QwenLong-L1</a> (2025); Shen et al., <a href="https://arxiv.org/abs/2512.12967">QwenLong-L1.5</a> (2025); MiniMax, <a href="https://arxiv.org/abs/2506.13585">MiniMax-M1</a> (2025); Yu et al., <a href="https://arxiv.org/abs/2507.02259">MemAgent</a> (2025); <a href="https://arxiv.org/abs/2510.12635">Memory-as-Action</a> (2025); <a href="https://arxiv.org/abs/2606.18831">Beyond Reward Engineering</a> (2026).</li>
         <li>Post-training data: Ouyang et al., <a href="https://arxiv.org/abs/2203.02155">InstructGPT</a> (2022); Lambert et al., <a href="https://arxiv.org/abs/2411.15124">Tulu 3</a> (2024); <a href="https://arxiv.org/abs/2504.06214">UltraLong: From 128K to 4M</a> (2025); NVIDIA, <a href="https://research.nvidia.com/labs/nemotron/files/NVIDIA-Nemotron-3-Super-Technical-Report.pdf">Nemotron 3 Super Technical Report</a> (2026) and <a href="https://huggingface.co/datasets/nvidia/Llama-Nemotron-Post-Training-Dataset">Llama-Nemotron Post-Training Dataset</a> (2025).</li>
         <li>Evaluation: Liu et al., <a href="https://arxiv.org/abs/2307.03172">Lost in the Middle</a> (2023); Hsieh et al., <a href="https://arxiv.org/abs/2404.06654">RULER</a> (2024); Bai et al., <a href="https://arxiv.org/abs/2308.14508">LongBench</a> (2023) and <a href="https://arxiv.org/abs/2412.15204">LongBench v2</a> (2024); Gemini Team, <a href="https://arxiv.org/abs/2403.05530">Gemini 1.5</a> (2024); OpenAI, <a href="https://openai.com/index/gpt-4-1/">GPT-4.1 (MRCR, Graphwalks)</a> (2025); Modarressi et al., <a href="https://arxiv.org/abs/2502.05167">NoLiMa</a> (ICML 2025); Hong et al., <a href="https://www.trychroma.com/research/context-rot">Context Rot</a> (Chroma, 2025); Du et al., <a href="https://arxiv.org/abs/2510.05381">Context Length Alone Hurts LLM Performance Despite Perfect Retrieval</a> (2025).</li>

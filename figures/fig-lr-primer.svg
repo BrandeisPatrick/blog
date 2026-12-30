@@ -5,7 +5,7 @@
      Descent: u_{k+1} = u_k * (1 - 2*lr), start u0 = -1.2, 8 steps; drawing clamps u to +/-1.5 so diverging
      trajectories pin to the bowl rim inside the viewBox. Slider: track x = 280..640 (t in [0,1]) maps
      log-scale to lr = 0.01 * 130^t; static default lr = 0.30 -> t = 0.6988 -> knob x = 531.6. -->
-<style>#ov{cursor:grab}#ov:active{cursor:grabbing}#knob{pointer-events:none}</style>
+<style>#ov{cursor:grab}#ov:active{cursor:grabbing}#knob{pointer-events:none}text{user-select:none;-webkit-user-select:none}</style>
 <rect width="760" height="372" fill="#ffffff"/>
 <path d="M80,61 Q380,439 680,61 Z" fill="#fcfcfb"/>
 <path d="M80,61 Q380,439 680,61" fill="none" stroke="#1b1b1a" stroke-width="1.5"/>
@@ -68,8 +68,9 @@
     tf.setAttribute('width', t * TW);
     var m = 1 - 2 * lr, msg;
     if (Math.abs(m) > 1.0001) msg = 'way too large: each step lands higher — the ball leaves the bowl';
-    else if (lr > 0.55) msg = 'too large: overshoots the minimum and bounces across the bowl';
+    else if (lr > 0.87) msg = 'too large: overshoots the minimum and bounces across the bowl';
     else if (Math.abs(u) > 0.3) msg = 'too small: still crawling toward the bottom after 8 steps';
+    else if (lr > 0.55) msg = 'a bit large: overshoots at first, still settles';
     else msg = 'about right: settles at the bottom';
     ro.textContent = 'learning rate ' + lr.toFixed(2) + ' — ' + msg;
   }
