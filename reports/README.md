@@ -1,6 +1,6 @@
 # reports
 
-Technical reports by [Bat](https://brandeispatrick.github.io/blog/) — benchmarks run
+Technical reports by [Pat](https://brandeispatrick.github.io/blog/) — benchmarks run
 end to end and products taken apart, with the method, the caveats, and the raw
 numbers attached. They live in the blog repo, but they are their own site with their
 own design — deliberately different from the notes.
