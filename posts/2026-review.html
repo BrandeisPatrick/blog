@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 Year in Review — Pat</title>
+  <meta name="description" content="Hey, this is my 2026. A lot of good things happened to me this year, and I met a lot of good people." />
+  <!-- LinkedIn builds its preview card from these. -->
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="2026 Year in Review" />
+  <meta property="og:description" content="Hey, this is my 2026. A lot of good things happened to me this year, and I met a lot of good people." />
+  <meta property="og:url" content="https://brandeispatrick.github.io/blog/posts/2026-review.html" />
+  <meta property="og:site_name" content="Pat" />
+  <meta property="og:image" content="https://brandeispatrick.github.io/blog/figures/2026-review-card.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="627" />
+  <meta property="og:image:alt" content="2026 Year in Review: a cyclist riding toward the sun at dusk" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="../style.css?v=12" />
+  <style>
+    /* Post-local: abstract pages, one per slide. */
+    .deck { border: 1px solid var(--rule); border-width: 1px 0; overflow: hidden; }
+    .deck-bar { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--muted); }
+    .deck-bar span { flex: 1; }
+    .deck button { font: inherit; font-size: 14px; line-height: 1.2; color: var(--fg); background: #fff; border: 1px solid #d9d9d5; border-radius: 8px; min-height: 40px; padding: 6px 12px; cursor: pointer; }
+    .deck button:hover { border-color: var(--accent); }
+    .deck button:focus-visible, .track:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .deck button:disabled { opacity: .35; cursor: default; }
+    .deck-bar button { width: 44px; padding: 0; font-size: 18px; }
+    .topics { display: flex; flex-wrap: wrap; gap:0 14px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+    .deck .topics button { border: 0; border-radius: 0; padding: 0; color: var(--muted); white-space: nowrap; }
+    .deck .topics button:hover { color: var(--accent); }
+    .deck .topics button[aria-current="true"] { color: var(--fg); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+    .track { display: flex; align-items: flex-start; overflow-x: auto; overflow-y: hidden; transition: height .25s; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .track::-webkit-scrollbar { display: none; }
+    .slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; padding: 18px 2px; display: flex; flex-direction: column; }
+    .paper { position: relative; border: 1px solid #d9d9d5; }
+    /* A few terms with a plain explanation. */
+    .term { cursor: pointer; border-bottom: 2px dotted var(--accent); }
+    .term:hover, .term[aria-expanded="true"] { background: #f8e9e3; }
+    .term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .article { position: relative; }
+    .tip { position: absolute; z-index: 5; width: min(340px, 100%); padding: 12px 14px; background: #fff; border: 1px solid #cfcfca; border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.14); font-size: 15px; line-height: 1.5; }
+    .tip[hidden] { display: none; }
+    .tip b { display: block; }
+    .article .paper img { border-radius: 0; }
+    /* Post-local: photo blocks, full column width, every row one height. */
+    .article figure { max-width: none; }
+    .shots { display: flex; gap: 6px; }
+    .shots + .shots { margin-top: 6px; }
+    .shots > * { flex: 1 1 0; min-width: 0; }
+    .gif { position: relative; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 4px; }
+    .gif:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .gif::after { content: "▶"; position: absolute; left: 8px; bottom: 8px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--fg); font: 14px/36px var(--font); text-align: center; }
+    .gif[aria-pressed="true"]::after { content: "❚❚"; font-size: 11px; }
+    .gif:hover::after { color: var(--accent); }
+    @media (max-width: 560px) {
+      .topics { gap: 0 16px; }
+      .shots.four { flex-wrap: wrap; }
+      .shots.four > * { flex-basis: 40%; }
+      .shots.two > * { flex-grow: 1 !important; }
+      .shots.two img { aspect-ratio: 1; object-fit: cover; }
+    }
+    @media (prefers-reduced-motion: reduce) { .track { transition: none; } }
+  </style>
+</head>
+<body class="wide">
+  <main>
+    <a class="backlink" href="../index.html">← all writing</a>
+
+    <article class="article">
+      <h1>2026 Year in Review</h1>
+      <p class="meta"><time datetime="2026-12-31">December 31, 2026</time> · ~5 min read</p>
+
+      <p class="dek">Hey, this is my 2026. A lot of good things happened to me this year, and I met a lot of good people.</p>
+
+      <details class="toc" open>
+        <summary>Table of Contents</summary>
+        <nav class="inner">
+          <ol>
+            <li><a href="#s1">Reflections on Work</a></li>
+            <li><a href="#s2">Reflections on AI</a></li>
+            <li><a href="#s3">Reflections on Research</a></li>
+            <li><a href="#s4">Reflections on Life</a></li>
+            <li><a href="#s5">A Final Message of Courage</a></li>
+          </ol>
+        </nav>
+      </details>
+
+      <p>2026 was my first year as a forward deployed engineer (FDE). It was a great journey and a fruitful year. My knowledge, my expertise, and my ability were acknowledged and encouraged by many great people I met along the way.</p>
+
+      <h2 id="s1">Reflections on Work</h2>
+      <p>I'm very fortunate to be a founding member of the Perficient X team, and the first FDE there. I really appreciate my manager, Toni, who hired me and is now an associate vice president at Perficient. He is very patient. When I joined the team, I said my goal was to be impactful. I came from a small startup, where I didn't have many opportunities. Now I have so many opportunities to work with big clients, and I'd say I've achieved that goal. In the new year, I want to do more impactful work, and I want to be a good leader, one who is encouraging and caring.</p>
+
+      <figure>
+        <div class="shots four">
+          <button type="button" class="gif" aria-pressed="false" aria-label="Play: A plane wing above pink clouds at sunset" data-gif="../photos/travel-2026-wing.gif"><img src="../photos/travel-2026-wing.jpg" alt="" width="600" height="800" loading="lazy" /></button>
+          <div><img src="../photos/travel-2026-street.jpg" alt="A narrow brick side street with a wreath on a lamp post" width="1200" height="1600" loading="lazy" /></div>
+          <button type="button" class="gif" aria-pressed="false" aria-label="Play: A river and city skyline seen through a train window as railings and lamp posts rush past" data-gif="../photos/travel-2026-window.gif"><img src="../photos/travel-2026-window.jpg" alt="" width="600" height="800" loading="lazy" /></button>
+          <button type="button" class="gif" aria-pressed="false" aria-label="Play: A subway train covered in holiday lights" data-gif="../photos/travel-2026-train.gif"><img src="../photos/travel-2026-train.jpg" alt="" width="600" height="800" loading="lazy" /></button>
+        </div>
+        <figcaption><b>Figure 1 — On the road in 2026.</b></figcaption>
+      </figure>
+
+      <h2 id="s2">Reflections on AI</h2>
+      <p>This year, AI has changed so much. Think about these events. OpenClaw got so popular, and it marked the transition from AI chatbots to AI agents. The releases of Claude Mythos and GPT-6 Astra greatly pushed the frontier of model intelligence. The AI-assisted <a href="https://www.scientificamerican.com/article/anthropic-mathematician-claims-to-prove-riemann-hypothesis-most-famous-problem-in-all-of-math/">proof of the Riemann hypothesis</a>, done with Claude and verified in Lean, showed that the upper limit of AI is unimaginable. It's just crazy. At the beginning of the year, Claude Code didn't even have auto mode. An agent would work for 2 to 5 minutes, and then a human had to press confirm. Now we can run a swarm of 10 to 100 agents and let them discuss and work together on their own. That is shocking.</p>
+
+      <p>At the beginning of the year, we also thought the scaling laws were reaching their limit: that we were out of data and computing power, and that AI would improve much more slowly. But AI is not slowing down. We found new ways forward with architectures like <span class="term" role="button" tabindex="0" data-w="moe">mixture of experts (MoE)</span> and <span class="term" role="button" tabindex="0" data-w="loop">looped transformers</span>, and they let us pre-train bigger and more intelligent models. We are also moving from human-supervised to <span class="term" role="button" tabindex="0" data-w="aisup">AI-supervised post-training</span>, and using models to train models. At NeurIPS in Atlanta, I sat in on <a href="https://eugeneyan.com">Eugene Yan</a>'s talk on evals and had the opportunity to speak with him. We talked about the almost infinite opportunities to make models more capable through post-training, when it is done correctly. I learned a lot from his guidance.</p>
+
+      <p>Looking back at 2026, this is what I envision for 2027. First, we will have more and more equally powerful frontier models, both open source and enterprise. I believe more labs and companies will adopt looped transformers, which can make models much better at reasoning and still have a lot of uncharted territory. Second, models will become more human. They will perform better in non-verifiable domains, such as taste in art and effective communication with people. This is a growing field, and I think it's getting better and better. I also want to integrate AI deeply into my own work and into how my team works.</p>
+
+      <figure>
+        <div class="shots two">
+          <div style="flex-grow:2.183"><img src="../photos/neurips-2026-exhibits.jpg" alt="Purple NeurIPS banners for the exhibits, expo and poster halls" width="1600" height="733" loading="lazy" style="object-position:56% 50%" /></div>
+          <div style="flex-grow:.75"><img src="../photos/neurips-2026-talk.jpg" alt="A conference room at NeurIPS 2026, with the title slide of a talk on evals" width="1200" height="1600" loading="lazy" /></div>
+        </div>
+        <figcaption><b>Figure 2 — NeurIPS 2026 in Atlanta.</b> Left: the exhibits. Right: Eugene Yan's talk on evals.</figcaption>
+      </figure>
+
+      <h2 id="s3">Reflections on Research</h2>
+      <p>At the beginning of 2026, I had the opportunity to work with professors at Arizona State University (ASU) on mixture-of-experts models. I gained a lot of frontier knowledge from them. Later in the year, I finished 2 long posts about topics I'm truly interested in (<a href="path-to-1m-context.html">The path to 1M context window</a> and <a href="what-a-recurrence-is-worth.html">Looped transformers: what a recurrence is worth</a>) and 2 technical reports (<a href="../reports/skill-gym/index.html">Token-Saving Skills Review</a> and <a href="../reports/devin-vs-cursor/index.html">Devin vs Cursor</a>). I also contributed a <a href="https://github.com/ggml-org/llama.cpp/pull/29823">pull request</a> to llama.cpp, the project Ollama was built on.</p>
+
+      <p>In 2027, I will have more resources, and I will be able to do research more independently, on topics I'm interested in. I want to publish more papers, both at conferences and as workshop orals. I will be doing more research on how to improve model reasoning in latent space, and on how to get reliable and stable AI judges for non-verifiable problems. Judges like that could give a consistent signal for AI-supervised post-training. These are the 7 topics I'm working on now.</p>
+
+      <figure>
+      <div class="deck" id="deck">
+        <div class="deck-bar"><span id="deck-n">1 of 7</span><button type="button" id="prev" aria-label="Previous project">←</button><button type="button" id="next" aria-label="Next project">→</button></div>
+        <div class="topics" role="group" aria-label="Research topics"><button type="button" aria-current="true">Judging Taste</button><button type="button">AI Graders</button><button type="button">Multitasking</button><button type="button">Knowledge Graphs</button><button type="button">Customer Service</button><button type="button">Offline AI</button><button type="button">Agent Claims</button></div>
+        <div class="track" tabindex="0" aria-label="Research projects, scroll sideways">
+          <section class="slide" id="r-taste" aria-label="Can an AI Learn a Goal Only a Person Can Judge?">
+            <div class="paper"><picture><source media="(max-width: 560px)" srcset="../figures/abstracts/abstract-taste-phone.png" width="760" height="1885" /><img src="../figures/abstracts/abstract-taste.png" alt="Can an AI Learn a Goal Only a Person Can Judge? By Patrick Li. Abstract. Some goals cannot be checked by a program. We study one of them: a single person&#x27;s taste in the shape of 3D objects. We first test whether an AI judge can predict that person&#x27;s picks on new objects. Only if it can will the judge be used to train a 3D generator. The person then chooses between its shapes and those of generators that skipped this training, without knowing which is which. Every step has a prediction and a pass rule written before the run, and a stop at any step will be reported. Figure 1. Planned design, with example shapes. A gate opens only if a pass rule written in advance is met." width="1440" height="1233" /></picture></div>
+          </section>
+          <section class="slide" id="r-grader" aria-label="Can Model Replies Reveal the Use of an AI Grader in Training?">
+            <div class="paper"><picture><source media="(max-width: 560px)" srcset="../figures/abstracts/abstract-grader-phone.png" width="760" height="1725" /><img src="../figures/abstracts/abstract-grader.png" alt="Can Model Replies Reveal the Use of an AI Grader in Training? By Patrick Li. Abstract. Can a model&#x27;s replies reveal whether an AI grader helped assign training rewards? We fit twelve adapters to Qwen2.5-1.5B-Instruct on the same 4,096 math answers. Across two learning procedures, AI approval can rescue a program failure, restore full credit on a pass or have no effect. Our detector abstained on all six hidden fits. Forced to choose, it matched the procedure in all six cases and correctly classified two of four AI-assisted fits and one of two program-only fits. It often abstained even in simulations with known grading effects. After unblinding, we found a large difference under direct preference optimization. On measurement questions, a unit followed a boxed number in 402 of 1,728 replies when AI could rescue failures, versus 4 of 3,456 under the other rules. A program using the answer key to choose among three replies from the unchanged parent also produced a rate between the two Rescue fits on each wording. This format alone cannot establish whether an AI grader influenced training. Figure 1. Distance from each hidden fit to its nearest labeled example, divided by the decision radius. A call needs a ratio below one, so the detector abstained on all six." width="1440" height="1518" /></picture></div>
+          </section>
+          <section class="slide" id="r-agents" aria-label="What Gets Worse When One Agent Holds Ten Open Jobs?">
+            <div class="paper"><picture><source media="(max-width: 560px)" srcset="../figures/abstracts/abstract-agents-phone.png" width="760" height="1783" /><img src="../figures/abstracts/abstract-agents.png" alt="What Gets Worse When One Agent Holds Ten Open Jobs? By Patrick Li. Abstract. A personal agent is an always-on assistant that acts for one person. We ask what gets worse, by how much and why, when one agent holds up to ten open jobs in one chat: the work, its memory, its reports or its handoffs. The main comparison sets ten live jobs against one job in a similarly long conversation, so that length alone cannot explain a difference. A scripted person follows up, makes corrections and changes their mind. Code scores the work wherever it can. The formal study has not produced results yet. Figure 1. Study design. Red follows one job. Chats are similar in length, so length alone cannot explain a difference." width="1440" height="1303" /></picture></div>
+          </section>
+          <section class="slide" id="r-graph" aria-label="Which Knowledge Graph Framework Is Worth It for Messy Business Data?">
+            <div class="paper"><picture><source media="(max-width: 560px)" srcset="../figures/abstracts/abstract-graph-phone.png" width="760" height="2005" /><img src="../figures/abstracts/abstract-graph.png" alt="Which Knowledge Graph Framework Is Worth It for Messy Business Data? By Patrick Li. Abstract. A knowledge graph stores facts as linked things, such as a contract, a supplier and a payment. We ask which of five ready-made ways to build one gives the most right answers for the money, in the fewest steps, and the same answer every time. The test uses 2,717 public supplier records from Trafford Council in England, with 200 questions that no system sees beforehand. Plain search and a normal database serve as controls, to show whether a graph is worth it at all. No system has been compared yet. Figure 1. Study design. In red, an example of what a graph links. Plain search and a normal database are the controls." width="1440" height="1303" /></picture></div>
+          </section>
+          <section class="slide" id="r-desk" aria-label="AI Agents for the Front Desk: Do Frameworks Beat One Plain Prompt?">
+            <div class="paper"><picture><source media="(max-width: 560px)" srcset="../figures/abstracts/abstract-desk-phone.png" width="760" height="1946" /><img src="../figures/abstracts/abstract-desk.png" alt="AI Agents for the Front Desk: Do Frameworks Beat One Plain Prompt? By Patrick Li. Abstract. AI agents now answer customers at service desks, receptions and help desks. We ask whether the newest open frameworks for this work do better than one plain prompt. We compare five frameworks with simpler controls on made-up desks, using the same model, the same handbook and the same questions. We count how often an agent tells a customer something that is untrue or not in the handbook, and whether it gives the same answer when a question returns in other words. The comparison has not produced results yet. Figure 1. Study design, with made-up desks. Only the setup around the model changes from desk to desk." width="1440" height="1303" /></picture></div>
+          </section>
+          <section class="slide" id="r-offline" aria-label="Can a Small Offline Language Model Do Everyday Linux Work Safely?">
+            <div class="paper"><picture><source media="(max-width: 560px)" srcset="../figures/abstracts/abstract-offline-phone.png" width="760" height="1833" /><img src="../figures/abstracts/abstract-offline.png" alt="Can a Small Offline Language Model Do Everyday Linux Work Safely? By Patrick Li. Abstract. A Linux computer that loses its internet also loses access to large hosted models. We ask whether a small language model on its own disk can do everyday Linux work safely, and ask a person for help only when needed. A job counts only if every check passes and nothing else on the computer has changed. An early test on file tasks compares the unchanged model with the same model reminded to check its work. A separate study, paused for now, asks whether such a model can repair the connection itself, including kinds of faults it was never trained on. No findings are reported yet. Figure 1. Design of the early test on file tasks. Red marks the only difference, a reminder to check the work." width="1440" height="1340" /></picture></div>
+          </section>
+          <section class="slide" id="r-proof" aria-label="When a Study Says Agents Can Do It, How Good Is the Proof?">
+            <div class="paper"><picture><source media="(max-width: 560px)" srcset="../figures/abstracts/abstract-proof-phone.png" width="760" height="1577" /><img src="../figures/abstracts/abstract-proof.png" alt="When a Study Says Agents Can Do It, How Good Is the Proof? By Patrick Li. Abstract. Some studies report that AI agents can notice what a product is missing, or keep improving a product through many changes. We ask how good the evidence for these claims is. The plan is to collect studies we have not read, ask a fixed list of questions about each kind of claim, and check whether two readers give the same answers. We will then count how many studies pass every question. Figure 1. Planned design. Each kind of claim has its own questions; we will count the studies that pass every one." width="1440" height="1249" /></picture></div>
+          </section>
+        </div>
+      </div>
+        <figcaption><b>Figure 3 — 7 research projects.</b> 1 <a href="https://github.com/BrandeisPatrick/manuscripts/blob/main/post-training/paper.pdf">working paper</a> with results, 4 studies in progress, and 2 planned. Pick a topic or use the arrows. I am collecting the write-ups in my <a href="https://github.com/BrandeisPatrick/manuscripts">manuscripts</a> folder.</figcaption>
+      </figure>
+
+      <h2 id="s4">Reflections on Life</h2>
+      <p>I really appreciate my life this year. I got to enjoy it and create more beautiful memories with my partner. We went through difficult times, and we supported each other. Now we are healthier, and we have a good relationship. My goals for 2026 were to play soccer more consistently, do more outdoor sports, and stay connected with my friends. I did pretty well. I joined a running club that meets on Tuesdays, I play soccer on Saturdays, and I go on long bike rides on Sundays.</p>
+
+      <p>In 2027, I want to keep this healthy schedule, take care of my partner, visit more beautiful places, and create more memories. I also want to stay thankful and stay connected with the people around me.</p>
+
+      <figure>
+        <div class="shots two">
+          <div style="flex-grow:1.798"><img src="../photos/holiday-2026-castle.jpg" alt="A castle lit in blue and gold at night" width="1600" height="890" loading="lazy" style="object-position:55% 50%" /></div>
+          <button type="button" class="gif" style="flex-grow:.75" aria-pressed="false" aria-label="Play: Fireworks and light beams over a lit castle at night" data-gif="../photos/holiday-2026-beams.gif"><img src="../photos/holiday-2026-beams.jpg" alt="" width="600" height="800" loading="lazy" /></button>
+        </div>
+        <figcaption><b>Figure 4 — Christmas at Magic Kingdom.</b></figcaption>
+      </figure>
+
+      <h2 id="s5">A Final Message of Courage</h2>
+      <p>If you have read this far, thank you. I really appreciate your patience and your interest in my work and thoughts. I know this year has been exciting but also challenging. The job market is tough. People are scared that AI might take over more and more jobs, and a lot of us are wondering if there will be any opportunities in the future.</p>
+
+      <p>I want to say something from my own experience. I dropped out of my PhD in my fourth year, very close to graduation. It was a really dark moment in my life, and I didn't see light in any direction. I'm so grateful to my partner for supporting me through that time. I told myself that sometimes you just have to believe there is light in front of you. No matter how dark it is, I promise you, if you keep moving forward in the direction you believe in, there is light. You are amazing. Every one of us is.</p>
+
+      <p>A lot of the time, what you need is not more qualifications, just a little more courage.</p>
+    </article>
+    <a class="backlink" href="../index.html">← all writing</a>
+  </main>
+
+  <footer>
+    <p>© <span id="year">2026</span> Pat</p>
+  </footer>
+  <script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+  <script>
+  {
+    const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+    // Moving between slides
+    const track = $('.track'), slides = $$('.slide'), tabs = $$('.topics button');
+    let cur = 0, settle;
+    // The block is only as tall as the topic on screen.
+    const fit = () => { track.style.height = slides[cur].offsetHeight + 'px'; };
+    const mark = () => { $('#deck-n').textContent = (cur + 1) + ' of ' + slides.length; $('#prev').disabled = cur === 0; $('#next').disabled = cur === slides.length - 1; fit(); tabs.forEach((b, i) => b.setAttribute('aria-current', i === cur)); const b = tabs[cur], row = b.parentNode; row.scrollTo({ left: b.offsetLeft - row.offsetLeft - 40 }); };
+    const go = d => { cur = Math.max(0, Math.min(slides.length - 1, cur + d)); mark(); track.scrollTo({ left: cur * track.clientWidth, behavior: 'instant' }); };
+    tabs.forEach((b, i) => b.onclick = () => go(i - cur));
+    $('#prev').onclick = () => go(-1); $('#next').onclick = () => go(1);
+    // Swiping moves the track itself, so read the slide back once it stops.
+    track.addEventListener('scroll', () => { clearTimeout(settle); settle = setTimeout(() => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== cur) { cur = i; mark(); } }, 120); }, { passive: true });
+    track.addEventListener('keydown', e => { if (e.target !== track) return; if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } });
+    mark();
+    slides.forEach(x => new ResizeObserver(fit).observe(x));
+    addEventListener('resize', () => track.scrollTo({ left: cur * track.clientWidth, behavior: 'instant' }));
+
+    // GIFs: a still picture until play is pressed.
+    $$('.gif').forEach(b => { const im = $('img', b), still = im.src; b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); im.src = on ? b.dataset.gif : still; }; });
+  }
+  </script>
+  <script>
+    // Click a dotted term to see what it means.
+    (() => {
+    const WORDS = {"moe":["Mixture of experts", "A model built from many smaller parts, called experts. Each piece of text uses only a few of them, so the model can be big and still cheap to run."],
+      "loop":["Looped transformer", "A transformer is the design behind most AI language models. A looped one runs the same part of itself several times, so it can do more steps of work without getting bigger.", "Read my post about it", "what-a-recurrence-is-worth.html"],
+      "aisup":["AI-supervised post-training", "Post-training is the stage after a model has learned from a huge amount of text, when feedback teaches it to be more useful. People used to give that feedback. Now another AI model can give it."]};
+    const article = document.querySelector('.article'), tip = document.createElement('div');
+    tip.className = 'tip'; tip.hidden = true; tip.setAttribute('role', 'status'); article.append(tip);
+    let on = null;
+    const close = () => { tip.hidden = true; if (on) on.removeAttribute('aria-expanded'); on = null; };
+    const open = t => {
+      close(); on = t; t.setAttribute('aria-expanded', 'true');
+      const [title, text, more, href] = WORDS[t.dataset.w];
+      tip.innerHTML = ''; const b = document.createElement('b'); b.textContent = title; tip.append(b, text);
+      if (href) { const a = document.createElement('a'); a.href = href; a.textContent = more; tip.append(' ', a, '.'); }
+      tip.hidden = false;
+      const box = article.getBoundingClientRect(), r = t.getClientRects()[0], e = t.getBoundingClientRect();
+      tip.style.left = Math.max(0, Math.min(r.left - box.left, box.width - tip.offsetWidth)) + 'px';
+      const below = e.bottom + 8 + tip.offsetHeight < innerHeight;
+      tip.style.top = (below ? e.bottom - box.top + 8 : e.top - box.top - tip.offsetHeight - 8) + 'px';
+    };
+    document.addEventListener('click', e => { const t = e.target.closest('.term'); if (t && t !== on) open(t); else close(); });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && on) { const t = on; close(); t.focus(); }
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('span.term')) { e.preventDefault(); e.target.click(); }
+    });
+    })();
+  </script>
+</body>
+</html>
