@@ -6,6 +6,10 @@
   <title>Inside the agent loop — Pat</title>
   <meta name="description" content="A step-by-step walk through what a coding agent actually does between your prompt and its reply." />
   <link rel="stylesheet" href="../style.css?v=12" />
+  <style>
+    /* Post-local: the figure runs the full text-column width */
+    .article figure { max-width: none; }
+  </style>
 </head>
 <body class="wide">
   <main>
@@ -13,113 +17,125 @@
 
     <article class="article">
       <h1>Inside the agent loop</h1>
-      <p class="meta"><time datetime="2026-06-10">June 10, 2026</time> · <span class="status">Draft — still collecting literature</span></p>
+      <p class="meta"><time datetime="2026-06-10">June 10, 2026</time> · ~4 min read · <span class="status">Draft — still collecting literature</span></p>
+
+      <p class="dek">On context, streaming, tool calls, and the decision to go around again.</p>
+
+      <details class="toc" open>
+        <summary>Table of Contents</summary>
+        <nav class="inner">
+          <ol>
+            <li><a href="#s1">Prepare: Build the Context, Then Make It Fit</a></li>
+            <li><a href="#s2">Call: Stream the Reply and Sort It as It Lands</a></li>
+            <li><a href="#s3">Act: Check Each Call, Then Run It</a></li>
+            <li><a href="#s4">Decide: No Tool Calls Means Stop</a></li>
+          </ol>
+        </nav>
+      </details>
 
       <p>When you type a prompt into a coding agent and watch it think, edit files,
         run a command, and come back with an answer, it looks like one smooth
         motion. It isn't. Between your keystroke and its reply is a tight loop that
-        runs the same dozen steps over and over until the work is done. I built a
-        small interactive demo of that loop; this post is the written version of
-        what it shows.</p>
+        runs the same few steps over and over until the work is done. The details here
+        follow <a href="https://code.claude.com/docs/en/how-claude-code-works">Claude
+        Code</a>, because its behavior is documented; other agents differ in the
+        specifics but share the shape.</p>
 
       <p>The whole game is this: <strong>an agent is a model in a loop with
         tools.</strong> Everything below is plumbing around that one idea — get the
         right context into the model, stream its answer out, run whatever it asked
         for, and decide whether to go around again.</p>
 
-      <h2>Before the Model Sees Anything, the Input Is Sanitized</h2>
-      <p>The first thing that happens to your prompt is defensive. The raw input is
-        scrubbed — invisible Unicode is stripped, and anything that triggers an
-        explicit risk warning is flagged before it goes any further. This is cheap
-        and unglamorous, and it's first for a reason: everything downstream trusts
-        that this ran.</p>
+      <figure>
+        <img src="../figures/fig-agent-loop.svg?v=1" alt="The agent loop. Your prompt enters at build the context, then make it fit, then stream the reply. If the reply has no tool calls the loop stops and returns to you. Otherwise each tool call is checked as soon as it is complete, the tools run, their results are added to the conversation, and the loop goes back to building the context." />
+        <figcaption><b>Figure 1 — One trip around the loop.</b> The top row gets an answer out of the
+          model. The bottom row does what the answer asked for. The red path repeats until a reply comes
+          back with no tool calls in it.</figcaption>
+      </figure>
 
-      <h2>Context Is Assembled, Not Just Passed Through</h2>
+      <h2 id="s1">Prepare: Build the Context, Then Make It Fit</h2>
+
       <p>The model never sees your message alone. It sees an assembled package: the
         system prompt, project-specific instructions (a <code>CLAUDE.md</code>),
-        relevant memory, connected tool definitions (MCP servers), and an
-        anti-injection system prompt. The quality of an agent is mostly the quality
-        of this step — what it chooses to include, and what it leaves out.</p>
+        memory from earlier sessions, short descriptions of the skills and tools it
+        could load, and the whole conversation so far. I think most of the difference
+        between agents comes from this step: what they include, and what they leave
+        out.</p>
 
-      <h2>The Transcript Is Written to Disk So the Session Can Resume</h2>
-      <p>Session state is persisted permanently — written to a
-        <code>session.jsonl</code> on disk. That's the unglamorous feature that
-        makes <code>--resume</code> work: the loop is stateless in the model but
-        stateful on disk, so you can close the terminal and pick the conversation
-        back up exactly where it was.</p>
+      <p>That package has a size limit, and every trip around the loop makes it bigger.
+        As it nears the limit, the agent <strong>compacts</strong> it: older turns are
+        replaced by a summary, and recent ones are kept. A summary loses detail, which
+        is why rules you need to survive a long session belong in
+        <code>CLAUDE.md</code> and not in your first message.</p>
 
-      <h2>Background Work Starts Early to Hide Latency</h2>
-      <p>Before the model is even queried, the loop launches asynchronous threads to
-        search past interactions and specialized skills for anything relevant. The
-        point is timing: this search runs <em>in parallel</em> with the model call,
-        so by the time the results matter they're already waiting. Latency you can't
-        remove, you hide.</p>
+      <p>The model itself remembers nothing between calls. The loop does. Claude Code
+        writes each session to a JSONL file on disk and
+        <a href="https://code.claude.com/docs/en/sessions">keeps it for 30 days by
+        default</a>. That's what makes <code>--resume</code> work: you can close the
+        terminal and pick the conversation back up where it was.</p>
 
-      <h2>Context Gets Budgeted and Compacted to Fit the Window</h2>
-      <p>A token budget is enforced — oversized tool outputs get caught here — and
-        if the conversation is too long, compaction kicks in. It's layered: snip out
-        temporary UI markers first, then clear old tool outputs, and only as a last
-        resort summarize old conversation. The cheapest compression that frees
-        enough room wins; you don't summarize if deleting a stale log would do.</p>
+      <h2 id="s2">Call: Stream the Reply and Sort It as It Lands</h2>
 
-      <h2>The Model Is Streamed, and Tools Fire Before the Stream Ends</h2>
-      <p>The model is queried over a persistent byte-stream (server-sent events).
-        This is where it gets interesting. As tokens arrive, an interceptor watches
-        for structural markers: <code>&lt;thinking&gt;</code> tokens are buffered as
-        internal reasoning, plain text is sent to your terminal, and
-        <code>&lt;tool_use&gt;</code> JSON is buffered separately. The clever part —
-        once a complete tool call has streamed in, the agent can <strong>start
-        executing it before the stream has even finished</strong>. The syscalls are
-        initiated mid-flight, not after.</p>
+      <p>The model's reply arrives as
+        <a href="https://platform.claude.com/docs/en/build-with-claude/streaming">a
+        stream of events</a>, and each piece comes labelled: thinking, text, or a tool
+        call. Text goes straight to your terminal. A tool call arrives as fragments of
+        JSON and is held back until the last one lands.</p>
 
-      <h2>Errors Are Caught Mid-Flight, Not After</h2>
-      <p>If the model call fails partway through — the classic "prompt too long"
-        rejection — the loop catches it live and retries with more aggressive
-        compression rather than dropping the turn. Most of the time this never
-        fires; it's the safety net that makes the streaming optimism above safe to
-        attempt.</p>
+      <p>This is where it gets interesting. Once one tool call is complete, the agent
+        can <strong>start on it before the rest of the reply has finished</strong>. By
+        the time the model stops writing, some of what it asked for may already be
+        done.</p>
 
-      <h2>Raw Output Is Vetted Before Any Tool Runs</h2>
-      <p>The model's raw response is run through post-sample hooks: is the JSON
-        structurally valid, and are the requested tool calls classified as safe?
-        Nothing the model asks for is taken on faith — the structure and the intent
-        are both checked before a single tool executes.</p>
+      <p>Starting early changes how errors are handled. If the prompt is too long, the
+        API rejects it up front, before anything has run, so the agent can compact and
+        send it again. If the stream breaks partway through, sending it again could run the same
+        tool calls twice. So Claude Code
+        <a href="https://code.claude.com/docs/en/errors">keeps the blocks that
+        finished</a> and carries on from there.</p>
 
-      <h2>Tools Run in Parallel, Behind a Permission Gate</h2>
-      <p>Now the requested tools actually execute. Permissions are validated first,
-        independent tools run in parallel, and a command like <code>Bash</code>
-        passes an AST-level command-injection check before it's allowed to run. This
-        is the step that does real work in the world, so it's the most guarded.</p>
+      <h2 id="s3">Act: Check Each Call, Then Run It</h2>
+
+      <p>Nothing the model asks for is taken on faith. Before a call runs, the agent
+        checks that it is well-formed and that you allow it. What "allow" means depends
+        on <a href="https://code.claude.com/docs/en/permission-modes">the mode you
+        picked</a>: it can ask you before every edit and command, let edits through, or
+        have a classifier block the risky ones.</p>
+
+      <p>Then the tools run. Tools that only read, like opening a file or searching, can
+        run <a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">at the same
+        time</a>. Tools that change things, like an edit or a shell command, run one after
+        another so they don't collide.</p>
 
       <p>It's also where the one rule worth repeating lives: an agent that can run
         code on your machine is only as safe as the code and content you point it
-        at. Prompt injection is real — <strong>only use these tools with code you
+        at. Prompt injection is real — <strong>only point an agent at things you
         trust.</strong></p>
 
-      <h2>The Prefetched Context Is Injected Just in Time</h2>
-      <p>Remember the background search from earlier? Now the loop awaits those
-        threads and quietly injects whatever memories and skills it found into the
-        history — invisibly, as if they'd been there all along. The latency was
-        spent while the model was thinking, so this costs almost nothing now.</p>
+      <h2 id="s4">Decide: No Tool Calls Means Stop</h2>
 
-      <h2>The Loop Decides Whether to Go Again</h2>
-      <p>Finally, a decision. Did the model execute tools that produced new results
-        the conversation needs to react to? If yes, the loop goes back — not to the
-        very start, but to the context-assembly stage — carrying the new tool
-        outputs with it. If the goal is met, it halts and yields control back to
-        you.</p>
+      <p>Finally, a decision, and it is simpler than it sounds. If the reply contained
+        tool calls, their results are added to the conversation and the loop goes back
+        to building the context. If it contained none, the loop stops and hands control
+        back to you. A cap on turns or spending can also end it.</p>
 
-      <p>That's the entire trick. There's no magic in any single step — sanitize,
-        assemble, stream, vet, execute, decide — but run that loop a few times with
-        good context and the right tools, and it reads code, fixes a bug, and
-        verifies the fix while you watch one fluid paragraph scroll by. The fluency
-        is the loop hiding its own seams.</p>
+      <p>Notice what that rule doesn't say. No tool calls means the model
+        <em>thinks</em> it is done, not that the work is. How often those two differ
+        depends on the model, and I went looking for that in
+        <a href="two-claudes-in-a-bare-shell.html">Two Claudes in a bare shell</a>.</p>
 
-      <hr />
-      <p class="meta">Adapted from an interactive demo I built of the main agent
-        loop. The mechanics described here are how agentic coding tools of this
-        generation tend to work; details vary by implementation.</p>
+      <p>That's the entire trick. There's no magic in any single step — prepare, call,
+        act, decide — but run that loop a few times with good context and the right
+        tools, and it reads code, fixes a bug, and verifies the fix while you watch one
+        fluid paragraph scroll by.</p>
+
+      <p class="meta" style="margin-top:32px">Related: <a href="two-claudes-in-a-bare-shell.html">Two Claudes
+        in a bare shell</a> takes the harness away, and
+        <a href="harness-in-the-weights.html">The harness in the weights</a> asks whether models are being
+        trained for the loop.</p>
     </article>
+
+    <a class="backlink" href="../index.html">← all writing</a>
   </main>
 
   <footer>

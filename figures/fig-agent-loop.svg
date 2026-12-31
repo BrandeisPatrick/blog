@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="350" viewBox="0 0 760 350" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif" role="img" aria-label="The agent loop. Your prompt enters at build the context, then make it fit, then stream the reply. If the reply has no tool calls the loop stops and returns to you. Otherwise each tool call is checked as soon as it is complete, the tools run, their results are added to the conversation, and the loop goes back to building the context.">
+  <rect width="760" height="350" fill="#ffffff"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#6b6b66"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#b5482e"/></marker>
+  </defs>
+
+  <!-- stage labels -->
+  <text x="210" y="36" font-size="12" font-weight="700" fill="#b5482e" text-anchor="middle">prepare</text>
+  <text x="382" y="36" font-size="12" font-weight="700" fill="#b5482e" text-anchor="middle">prepare</text>
+  <text x="556" y="36" font-size="12" font-weight="700" fill="#b5482e" text-anchor="middle">call</text>
+  <text x="556" y="318" font-size="12" font-weight="700" fill="#b5482e" text-anchor="middle">act</text>
+  <text x="382" y="318" font-size="12" font-weight="700" fill="#b5482e" text-anchor="middle">act</text>
+  <text x="210" y="318" font-size="12" font-weight="700" fill="#b5482e" text-anchor="middle">decide</text>
+
+  <!-- top row -->
+  <rect x="16" y="58" width="80" height="44" rx="6" fill="#f6f6f4" stroke="#ececec"/>
+  <text x="56" y="84" font-size="12.5" fill="#1b1b1a" text-anchor="middle">you</text>
+  <line x1="96" y1="80" x2="132" y2="80" stroke="#6b6b66" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="136" y="48" width="148" height="64" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
+  <text x="210" y="70" font-size="12.5" font-weight="600" fill="#1b1b1a" text-anchor="middle">build the context</text>
+  <text x="210" y="87" font-size="10.5" fill="#6b6b66" text-anchor="middle">instructions, memory,</text>
+  <text x="210" y="101" font-size="10.5" fill="#6b6b66" text-anchor="middle">tools, conversation so far</text>
+  <line x1="284" y1="80" x2="314" y2="80" stroke="#6b6b66" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="318" y="48" width="128" height="64" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
+  <text x="382" y="70" font-size="12.5" font-weight="600" fill="#1b1b1a" text-anchor="middle">make it fit</text>
+  <text x="382" y="87" font-size="10.5" fill="#6b6b66" text-anchor="middle">summarize old turns</text>
+  <text x="382" y="101" font-size="10.5" fill="#6b6b66" text-anchor="middle">when nearly full</text>
+  <line x1="446" y1="80" x2="476" y2="80" stroke="#6b6b66" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="480" y="48" width="152" height="64" rx="6" fill="#fbeeea" stroke="#b5482e"/>
+  <text x="556" y="70" font-size="12.5" font-weight="600" fill="#1b1b1a" text-anchor="middle">stream the reply</text>
+  <text x="556" y="87" font-size="10.5" fill="#6b6b66" text-anchor="middle">thinking, text,</text>
+  <text x="556" y="101" font-size="10.5" fill="#6b6b66" text-anchor="middle">tool calls</text>
+  <line x1="632" y1="80" x2="660" y2="80" stroke="#6b6b66" stroke-width="1.4" marker-end="url(#a)"/>
+  <rect x="664" y="54" width="82" height="52" rx="6" fill="#f6f6f4" stroke="#ececec"/>
+  <text x="705" y="76" font-size="12.5" font-weight="600" fill="#1b1b1a" text-anchor="middle">stop</text>
+  <text x="705" y="92" font-size="10.5" fill="#6b6b66" text-anchor="middle">no tool calls</text>
+
+  <!-- down -->
+  <line x1="556" y1="112" x2="556" y2="226" stroke="#b5482e" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="566" y="164" font-size="11" fill="#6b6b66">each tool call, as soon</text>
+  <text x="566" y="179" font-size="11" fill="#6b6b66">as it has fully arrived</text>
+
+  <!-- bottom row -->
+  <rect x="480" y="230" width="152" height="64" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
+  <text x="556" y="252" font-size="12.5" font-weight="600" fill="#1b1b1a" text-anchor="middle">check the call</text>
+  <text x="556" y="269" font-size="10.5" fill="#6b6b66" text-anchor="middle">is it valid?</text>
+  <text x="556" y="283" font-size="10.5" fill="#6b6b66" text-anchor="middle">is it allowed?</text>
+  <line x1="480" y1="262" x2="450" y2="262" stroke="#b5482e" stroke-width="1.6" marker-end="url(#b)"/>
+  <rect x="318" y="230" width="128" height="64" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
+  <text x="382" y="252" font-size="12.5" font-weight="600" fill="#1b1b1a" text-anchor="middle">run the tool</text>
+  <text x="382" y="269" font-size="10.5" fill="#6b6b66" text-anchor="middle">reads together,</text>
+  <text x="382" y="283" font-size="10.5" fill="#6b6b66" text-anchor="middle">changes one by one</text>
+  <line x1="318" y1="262" x2="288" y2="262" stroke="#b5482e" stroke-width="1.6" marker-end="url(#b)"/>
+  <rect x="136" y="230" width="148" height="64" rx="6" fill="#ffffff" stroke="#c9c9c4"/>
+  <text x="210" y="252" font-size="12.5" font-weight="600" fill="#1b1b1a" text-anchor="middle">add the results</text>
+  <text x="210" y="269" font-size="10.5" fill="#6b6b66" text-anchor="middle">to the conversation, and</text>
+  <text x="210" y="283" font-size="10.5" fill="#6b6b66" text-anchor="middle">to the transcript on disk</text>
+  <line x1="210" y1="230" x2="210" y2="116" stroke="#b5482e" stroke-width="1.6" marker-end="url(#b)"/>
+  <text x="200" y="175" font-size="11.5" font-weight="600" fill="#b5482e" text-anchor="end">go again</text>
+</svg>
