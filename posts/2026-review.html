@@ -59,6 +59,9 @@
       .shots.four { flex-wrap: wrap; }
       .shots.four > * { flex-basis: 40%; }
       .shots.two > * { flex-grow: 1 !important; }
+      .shots.three { flex-wrap: wrap; }
+      .shots.three > * { flex-basis: 40%; }
+      .shots.three > :first-child { flex-basis: 100%; }
       .shots.two img { aspect-ratio: 1; object-fit: cover; }
     }
     @media (prefers-reduced-motion: reduce) { .track { transition: none; } }
@@ -163,11 +166,12 @@
        <p class="aside">I also make games as a hobby. It's a way to relax my brain. So far there are three: <a href="https://brandeispatrick.github.io/mythos/unity/">a monster card game</a>, <a href="https://tcg07.pages.dev/">a fan-made Deadlock card game</a>, and <a href="https://brandeispatrick.github.io/web-engine/atlanta-drive/">a driving game set in Atlanta</a>. They aren't polished yet, but I'm proud of them.</p>
 
       <figure>
-        <div class="shots two">
+        <div class="shots three">
           <div style="flex-grow:1.798"><img src="../photos/holiday-2026-castle.jpg" alt="A castle lit in blue and gold at night" width="1600" height="890" loading="lazy" style="object-position:55% 50%" /></div>
           <button type="button" class="gif" style="flex-grow:.75" aria-pressed="false" aria-label="Play: Fireworks and light beams over a lit castle at night" data-gif="../photos/holiday-2026-beams.gif"><img src="../photos/holiday-2026-beams.jpg" alt="" width="600" height="800" loading="lazy" /></button>
+          <div style="flex-grow:.75"><img src="../photos/holiday-2026-hat.jpg" alt="A smiling person in clear-framed glasses under a giant brown leather hat, in a gift shop" width="1200" height="1600" loading="lazy" /></div>
         </div>
-        <figcaption><b>Figure 4 — Christmas at Magic Kingdom.</b></figcaption>
+        <figcaption><b>Figure 4 — Christmas at Magic Kingdom, and a giant hat.</b></figcaption>
       </figure>
 
       <h2 id="s5">A Final Message of Courage</h2>
