@@ -27,7 +27,7 @@
         <a href="posts/path-to-1m-context.html">
           <h2>The path to 1M context window</h2>
           <p class="meta"><time datetime="2026-07-05">July 5, 2026</time> · <span class="status status-review">In final review</span></p>
-          <p class="excerpt">How LLMs went from GPT-3's 2,048 tokens to 1M+ — positional encoding, attention rebuilt around sparse and linear layers, training data, optimizers, long-context RL, and the evals that separate advertised from effective context. With figures.</p>
+          <p class="excerpt">How LLMs went from GPT-3's 2,048 tokens to 1M+ — positional encoding, attention rebuilt around sparse and linear layers, training data, optimizers, long-context RL, the evals that separate advertised from effective context, and what a million tokens buys. Seventeen figures.</p>
         </a>
       </article>
     </section>
@@ -39,7 +39,7 @@
         <a href="posts/what-a-recurrence-is-worth.html">
           <h2>Looped transformers: what a recurrence is worth</h2>
           <p class="meta"><time datetime="2026-09-06">September 6, 2026</time> · <span class="status">Draft — figures first, prose still being trimmed</span></p>
-          <p class="excerpt">Weight-tied depth from Universal Transformers to Huginn and Ouro. Looping buys reasoning rather than knowledge, a recurrence is worth about the square root of a fresh block, the test-time depth dial stops turning at the depth you trained at — and the KV cache is where the bill actually lands. Four interactive figures and a census of every trained looped model.</p>
+          <p class="excerpt">Weight-tied depth from Universal Transformers to Huginn and Ouro. Looping costs knowledge and seems to buy reasoning, <i>r</i> loops of a block are worth about √<i>r</i> fresh ones, the test-time depth dial stops turning about where you trained it — and the KV cache is where the bill actually lands. Five figures and a census of every trained looped model I could find.</p>
         </a>
       </article>
 
@@ -47,7 +47,7 @@
         <a href="posts/harness-in-the-weights.html">
           <h2>The harness in the weights</h2>
           <p class="meta"><time datetime="2026-07-17">July 17, 2026</time> · <span class="status">Draft — n = 1 per cell, expanding samples</span></p>
-          <p class="excerpt">Can you see loop training in a reasoning chain? 18 runs of Kimi K3 vs K2.6 across one-shot, bare continuation, and a Ralph-style stop-hook loop: a hidden ~86-token harness template, a hallucinated file workspace, opposite reasoning-budget curves — and a Busted section for the three findings my own audit killed. Five figures.</p>
+          <p class="excerpt">Can you see loop training in a reasoning chain? 18 runs of Kimi K3 vs K2.6 across one-shot, bare continuation, and a Ralph-style stop-hook loop: a hallucinated file workspace, two different ways to spend reasoning, a hidden wrapper that turned out to be a chat template — and a Busted section for the three findings my own audit killed. Five figures.</p>
         </a>
       </article>
 
@@ -55,7 +55,7 @@
         <a href="posts/two-claudes-in-a-bare-shell.html">
           <h2>Two Claudes in a bare shell</h2>
           <p class="meta"><time datetime="2026-06-12">June 12, 2026</time> · interactive · <span class="status">Draft — still collecting data</span></p>
-          <p class="excerpt">Put five frontier models in a bare shell — one bash command per turn — and they split into dreamers, workers, pragmatists, and grinders. Early data from a benchmark I'm building: confabulated completions, verification habits, long-range recall, with interactive charts.</p>
+          <p class="excerpt">Claude Fable 5 and Claude Opus 4.8 get the same bare shell, one bash command per turn. One works the problem. The other imagines 101 commands and declares it done. Early data from a benchmark I'm building, with nine more models for comparison and four interactive charts.</p>
         </a>
       </article>
 
@@ -63,7 +63,7 @@
         <a href="posts/inside-the-agent-loop.html">
           <h2>Inside the agent loop</h2>
           <p class="meta"><time datetime="2026-06-10">June 10, 2026</time> · <span class="status">Draft — still collecting literature</span></p>
-          <p class="excerpt">A step-by-step walk through what a coding agent actually does between your prompt and its reply — context assembly, streaming, mid-flight tool execution, compaction, and the decision to loop again. Adapted from an interactive demo.</p>
+          <p class="excerpt">A step-by-step walk through what a coding agent actually does between your prompt and its reply — context assembly, compaction, streaming, tool calls that start before the reply ends, and the decision to loop again. One diagram.</p>
         </a>
       </article>
     </details>

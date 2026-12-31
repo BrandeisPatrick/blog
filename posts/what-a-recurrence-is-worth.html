@@ -499,7 +499,8 @@ print("KL-exit fired after", fired, "of 32 iterations")</code></pre>
       <h2 id="s7b">The KV Cache Is the Real Bill</h2>
 
       <p>A loop reuses its weights. It does not reuse its keys and values, unless you design it to: a naive
-        looped model keeps one cache per loop.</p>
+        looped model keeps one cache per loop. (How dense models shrink theirs is in
+        <a href="path-to-1m-context.html#s3">the 1M-context post</a>.)</p>
 
       <figure>
         <object type="image/svg+xml" data="../figures/fig-loop-kv.svg?v=2" role="img" aria-label="Interactive stacked bar chart of memory needed for a generation, as the context length is dragged from one thousand to sixty-four thousand tokens. Qwen3-1.7B and MELT-1.6B keep a single key-value cache and stay small; Ouro-1.4B-Thinking keeps one cache per loop and its cache grows four times as fast, passing 24 gigabytes before 32 thousand tokens." style="width:100%;height:auto;aspect-ratio:760/380;display:block;">Figure 5: the KV bill (SVG).</object>
@@ -697,6 +698,8 @@ dense 3.5B (same weights)        2.25     0.42     0.19     0.16</code></pre>
         single small-scale sweep, the tables say so. If you spot an error — especially in the 2026
         citations — I would genuinely like to know.</p>
     </article>
+
+    <a class="backlink" href="../index.html">← all writing</a>
   </main>
 
   <footer>
